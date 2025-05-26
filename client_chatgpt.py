@@ -32,6 +32,10 @@ openai_tools = [
     }
 ]
 
+"""
+Communique avec le script server_mcp.py
+"""
+
 async def run():
     user_query = input("Posez une question (ex : 'Combien font 8 fois 9 ?') : ")
 

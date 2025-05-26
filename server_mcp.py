@@ -3,6 +3,10 @@ from mcp.server.fastmcp import FastMCP
 # Create the server
 server = FastMCP("My Calculator Server")
 
+"""
+Communique avec le script client_mcp.py
+"""
+
 # Define the calculator tool
 @server.tool(name="evaluate_expression", description="Evaluates a mathematical expression and returns the result")
 def evaluate_expression(expression: str) -> float:
@@ -13,6 +17,8 @@ def evaluate_expression(expression: str) -> float:
         return result
     except Exception as e:
         raise ValueError(f"Invalid expression: {e}")
+
+
 
 # Run the server over stdio
 if __name__ == "__main__":

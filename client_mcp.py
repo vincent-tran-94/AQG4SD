@@ -9,6 +9,10 @@ server_params = StdioServerParameters(
     env=None                       # Optional: environment variables (None uses defaults)
 )
 
+"""
+Communique avec le script server_mcp.py
+"""
+
 async def run():
     # Start the server as a subprocess and get stdio read/write functions
     async with stdio_client(server_params) as (read, write):

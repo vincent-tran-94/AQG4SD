@@ -13,6 +13,10 @@ server_params = StdioServerParameters(
     args=["math_mcp.py"],
 )
 
+"""
+Communique avec le script math_mcp.py
+"""
+
 async def run():
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
