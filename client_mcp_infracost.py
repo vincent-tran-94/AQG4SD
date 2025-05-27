@@ -12,6 +12,16 @@ server_params = StdioServerParameters(
     args=["server_mcp_infracost.py"],
 )
 
+"""
+Client MCP qui communique vers le serveur server_mcp_infracost
+Le Client va permettre d'insérer les différents paramètres et va rechercher plusieurs prix différents 
+pour les instances AWS en fonction de son besoin. 
+
+Inconvénient: Le LLM renvoie une erreur  si le résultat obtenu de la requête contient des tokens très volumineux  
+par exemple si on l'utilsateur veut rechercher le vcpu à 4 et memory à 8 GiB, on obtient beaucoup de résultats 
+et peut provoquer un crash au côté client.
+"""
+
 
 async def run():
     async with stdio_client(server_params) as (read, write):

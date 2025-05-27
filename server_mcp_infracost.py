@@ -7,6 +7,12 @@ load_dotenv()
 mcp = FastMCP("Test application Infracost")
 INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
 
+"""
+Serveur MCP qui va permettre d'interroger des requêtes GraphQL à travers l'API Infracost
+le serveur va retourner une réponse qui contient une liste des produits en fonction leur offres de prix 
+désigné par le client
+"""
+
 
 @mcp.tool()
 def query_infracost_graphql(query: str) -> str:
