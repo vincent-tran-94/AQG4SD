@@ -39,7 +39,11 @@ def get_schema_ec2():
                         "fields": [
                             {"name": "USD", "description": "Price in USD"},
                             {"name": "unit", "description": "Unit of pricing"},
-                            {"name": "description", "description": "Description of the pricing model"}
+                            {"name": "description", "description": "Description of the pricing model"},
+                            {"name": "purchaseOption", "description": "Purchase option varies between vendors"},
+                            {"name": "termPurchaseOption", "description": "Term of the purchase option"}, 
+                            {"name": "termLength", "description": "Length of the purchase option"},
+                            {"name": "termOfferingClass", "description": "Offering class or type of the terms"},
                         ]
                     },
                     {

@@ -10,7 +10,7 @@ database schema: {database_schema}
 Examples of responses:
 
 Example 1: 
-Natural Language Query: "Get the list EC2 instances from AWS available in Paris that have 1 vCPU, 3.75 GiB RAM, and Linux as the OS."  
+Natural Language Query: "Get the list instances from AWS available in Paris that have 1 vCPU, 3.75 GiB RAM, and Linux as the OS."  
 GraphQL Query: 
 {% raw %}
 query {
@@ -35,14 +35,14 @@ query {
 {% endraw %}
 
 Example 2: 
-Natural Language Query: "Get the list EC2 instances from AWS available in Singapore that have 4 vCPU, 8 GiB RAM, and Linux as the OS with each prices."  
+Natural Language Query: "Get the list instances from AWS available in Singapore that have 4 vCPU, 8 GiB RAM, and Linux as the OS with each prices."  
 GraphQL Query: 
 {% raw %}
 query {
       products(
         filter: {
           vendorName : "aws", 
-          region: "ap-southeast-1", 
+          region: "ap-southeast-1",
           attributeFilters: [
             { key: "operatingSystem", value: "Linux" },
             { key: "vcpu", value: "1" },
@@ -55,7 +55,7 @@ query {
         productFamily
         region
         attributes { key, value }
-        prices { USD description }
+        prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}
         }
 }
 {% endraw %}
