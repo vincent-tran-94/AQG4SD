@@ -45,7 +45,7 @@ async def run():
                 arguments={"natural_prompt": natural_prompt}
             )
 
-            print("\n=== RÉSULTAT RAW DE LA REQUÊTE ===")
+            print("\n=== RÉSULTAT DE LA REQUÊTE ===")
             parsed_response = extract_json_from_calltoolresult(response)
             print(parsed_response)
             print("==================================\n")
