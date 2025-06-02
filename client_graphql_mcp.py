@@ -11,6 +11,12 @@ server_params = StdioServerParameters(
     args=["server_graphql_mcp.py"]
 )
 
+"""
+Client MCP qui communique vers le serveur server_mcp_infracost
+Le Client va permettre d'insérer les différents paramètres  et va rechercher le prix le moins cher"
+pour les instances AWS en fonction de son besoin. 
+"""
+
 def extract_json_from_calltoolresult(response: CallToolResult):
     """
     Extrait et parse du JSON depuis un objet CallToolResult

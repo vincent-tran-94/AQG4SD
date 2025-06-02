@@ -4,6 +4,13 @@ from generate_graphql_query import generate_graphql_from_prompt, execute_graphql
 # Création du serveur
 server = FastMCP("Infracost GraphQL Server")
 
+"""
+Serveur MCP qui va permettre d'interroger des requêtes GraphQL à travers l'API Infracost
+le serveur va retourner une réponse qui contient une liste des produits en fonction leur offres de prix 
+désigné par le client
+"""
+
+
 # Outil principal : générer et exécuter une requête GraphQL à partir d’un prompt
 @server.tool(name="generate_and_execute_graphql", description="Génère une requête GraphQL à partir d'un prompt naturel, l'exécute, et retourne le résultat.")
 def generate_and_execute_graphql(natural_prompt):
