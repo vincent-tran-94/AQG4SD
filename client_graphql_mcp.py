@@ -1,10 +1,35 @@
+
+"""
+TESTS des prompts utilisés 
+Exemple d'un requête qui fonctionne: (2 requêtes et 0 requête vide):
+Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM with 
+each prices and in Las Vegas with Linux that have 1 vCPU and memory have 3.75 GiB wih each prices. 
+
+Autre exemple qui fonctionne: (4 requêtes <=> 2 requêtes vides):
+Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 2, and memory is between 2 GiB and 4 GiB with each prices.
+
+Exemple d'un requête qui bloque et n'arrive pas à faire l'appel de l'outil: (18 requêtes <=> 3 requêtes vides):
+Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 4, and memory is between 4 GiB and 8 GiB with each prices.
+"""
+
+
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from generate_graphql_query import get_all_lowest_prices
+#from server_graphql_mcp import generate_and_execute_graphql
 from mcp.types import CallToolResult
-from server_graphql_mcp import logger
-
 import asyncio
+import logging
 import json
+
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    filename='client_mcp.log',  # fichier de logs
+    filemode='w'  # mode 'a' pour append (ajouter), 'w' pour écraser à chaque démarrage
+)
+
+logger = logging.getLogger(__name__)
 
 # Paramètres du serveur
 server_params = StdioServerParameters(
@@ -12,29 +37,8 @@ server_params = StdioServerParameters(
     args=["server_graphql_mcp.py"]
 )
 
-"""
-Client MCP qui communique vers le serveur server_mcp_infracost
-Le Client va permettre d'insérer les différents paramètres  et va rechercher le prix le moins cher"
-pour les instances AWS en fonction de son besoin. 
-"""
 
-def extract_json_from_calltoolresult(response: CallToolResult):
-    """
-    Extrait et parse du JSON depuis un objet CallToolResult
-    """
-    results = []
-    try:
-        # Vérifie qu'on a bien un contenu texte
-        if hasattr(response, "content") and isinstance(response.content, list):
-            for item in response.content:
-                if hasattr(item, "text"):
-                    # On prend le texte du premier TextContent
-                    data = json.loads(item.text)
-                    results.append(data)
-        raise ValueError("Contenu JSON introuvable dans CallToolResult.")
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Erreur de parsing JSON: {e}")
-    
+
 def extract_multiple_json_from_calltoolresult(response: CallToolResult):
     """
     Concatène tous les TextContent.text et extrait plusieurs objets JSON consécutifs si nécessaire.
@@ -69,51 +73,47 @@ def extract_multiple_json_from_calltoolresult(response: CallToolResult):
     return results
 
 
+"""
+Client MCP qui communique vers le serveur server_mcp_infracost
+Le Client va permettre d'insérer les différents paramètres  et va rechercher le prix le moins cher"
+pour les instances AWS en fonction de son besoin. 
+"""
+
 async def run():
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
+
             natural_prompt = input("Enter your query : ")
+            logger.debug("--- Call response tool loading ...---")
 
-            # Appelle le premier outil
-            """
-            Erreur il n'arrive pas à lancer ce debug à cause du surchage de requête
-            Forcément il ne pourrait pas être appelé l'outil de cette fonction
-
-            Exemple d'un requête qui marche: (2 requêtes)
-            Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM with 
-            each prices and in Las Vegas with Linux that have 1 vCPU and memory have 3.75 GiB wih each prices. 
-            
-            
-            Exemple d'un requête qui ne marche pas et n'arrive pas à faire l'appel: (18 requêtes à utiliser)
-            Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 4, and 
-            memory is between 4 GiB and 8 GiB with each prices.
-            """
-            logger.debug("--- Call all results graphql queries loading ---")
-            response = await session.call_tool(
+            #Obligatoire de mettre car le client doit recevoir les résultats dessus
+            #Inconvénient: Blocage lors de renvoi des résultats si on génère trop de requêtes
+            responses = await session.call_tool(
                 "generate_and_execute_graphql",
                 arguments={"natural_prompt": natural_prompt}
             )
-            logger.debug("--- Call all results graphql queries termined ---")
+            #responses = generate_and_execute_graphql(natural_prompt)
+            results = extract_multiple_json_from_calltoolresult(responses)
 
-            results = extract_multiple_json_from_calltoolresult(response)
-
-            with open('multiple_graphql_results.json', 'w') as f1:
-                json.dump(results, f1, indent=2)
+            logger.debug(f"--- Response {results}")
+            logger.debug("--- Call response finished---")
 
             print("\n=== ECRITURE des requêtes terminé ===")
             print("==================================\n")
+
             choice = input("Do you want to get the lower price? (unit: Hrs) (yes/no): ").strip().lower()
             if choice in ("oui", "o", "yes", "y"):
-                lowest = await session.call_tool(
-                    "get_lowest_price",
-                    arguments={"response": results}
-                )
+                logger.debug("--- Get lower price loading ...---")
+                response_price = get_all_lowest_prices(results)
 
                 print("\n=== PRODUIT LE MOINS CHER ===")
-                parsed_lowest_price = extract_multiple_json_from_calltoolresult(lowest)
-                print(parsed_lowest_price)
+                print(response_price)
+                logger.debug(f"Response price: {response_price}")
+                logger.debug("--- Get lower price finished...---")
                 print("=============================")
+
+
 
 if __name__ == "__main__":
     asyncio.run(run())

@@ -70,6 +70,8 @@ def generate_graphql_queries(prompt: str, database_schema: dict) -> list:
     
     return graphql_queries
 
+
+
 def batch_execute_graphql(queries: list) -> list:
     results = []
     for i, query in enumerate(queries):
@@ -90,13 +92,15 @@ def execute_graphql(graphql_query, authorization_token=INFRACOST_API_KEY):
     )
     if response.status_code != 200:
         return f"Erreur {response.status_code}: {response.text}"
+    
 
     # Print debug info
     print("Status Code:", response.status_code)
-    print("Response Text:", response.text[:100])  # Only print first 100 characters
+    print("Response Text:", response.text[:200])  # Only print first 200 characters
 
     try:
-        return response.json()
+        json_response = response.json()
+        return json_response
     except requests.exceptions.JSONDecodeError as e:
         print("JSON Decode Error:", e)
         return {"error": "Response is not JSON", "content": response.text}
@@ -153,32 +157,36 @@ def get_all_lowest_prices(responses):
     else:
         return None
 
+"""
+Possibilités pour plus tard: 
+Demander les différents options prix par rapport au vendeur (Option d'achat, Durée de l'engagement, Type d'offre, offre d'achat)
+Demander de quel type instance on pourrait sélectionner (t3.micro,m2.medium par exemple)
+"""
 
 if __name__ ==  "__main__":  
     database_schema = get_schema_ec2()
+
+    """
+    Tests Unitaires pour le langage naturel 
+    """
     # natural_query = """
     # Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 4, and memory is between 4 GiB and 8 GiB with each prices.
     # and Get AWS instances available in Paris with Windows where vCPUs are between 2 and 8, and memory is between 2 GiB and 6 GiB with each prices.
     # """
     #natural_query = "Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM with each prices and in Las Vegas with Linux that have 1 vCPU and memory have 3.75 GiB wih each prices. "
-    natural_query = "Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 4, and memory is between 4 GiB and 8 GiB with each prices."
+    natural_query = "Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 2, and memory is between 2 GiB and 4 GiB with each prices."
+    
+    
     graphql_queries = generate_graphql_queries(natural_query, database_schema)
     results = batch_execute_graphql(graphql_queries)
-
-    # Optional: write all responses to file
-    with open('multiple_graphql_results.json', 'w') as f:
-        json.dump(results, f, indent=2)
 
     get_lower_price = input("Do you want to get the lower price? (unit: Hrs) (yes/no): ").strip().lower()
     if get_lower_price in ("yes", "y", "oui", "o"):
         result = get_all_lowest_prices(results)
         print(result)
 
-    """
-    Après avoir fait la découverte on souhaite de faire une sélection des meilleurs services avec une fonction spécifique en python.
-    On créée un autre prompt en python pour demander si je souhaiterai de récupérer en triant tout les prix les moins chers au plus cher par exemple 
-    (Il faut penser à filtrer des prix qui sont différents de 0)
-    ou de demander les différents options prix par rapport au vendeur (Option d'achat, Durée de l'engagement, Type d'offre, offre d'achat)
-    Et de demander de quel type instance on pourrait sélectionner (t3.micro,m2.medium par exemple)
-    Une fois qui a été demandé, on affichera les données selon le besoin si non on affichera qui ne contient pas d'informations
-    """
+    # Optional: write all responses to file
+    # with open('multiple_graphql_results.json', 'w') as f:
+    #     json.dump(results, f, indent=2)
+    
+
