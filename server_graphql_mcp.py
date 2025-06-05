@@ -1,5 +1,12 @@
 from mcp.server.fastmcp import FastMCP
-from generate_graphql_query import generate_graphql_queries, batch_execute_graphql, get_schema_ec2, get_all_lowest_prices, execute_graphql
+from generate_graphql_query import generate_graphql_queries, batch_execute_graphql, get_schema_ec2, get_all_lowest_prices
+
+from mcp.server.sse import SseServerTransport
+from mcp.server import Server
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.routing import Mount, Route
+import uvicorn
 
 import logging
 import json
@@ -43,12 +50,46 @@ def generate_and_execute_graphql(natural_prompt):
 
 
 # Outil pour extraire le produit au prix le plus bas
-# @server.tool(name="get_lowest_price", description="Extrait le produit avec le prix le plus bas depuis une réponse GraphQL d'Infracost.")
-# def get_lowest_price(response):
-#     result = get_all_lowest_prices(response)
+@server.tool(name="get_lowest_price", description="Extrait le produit avec le prix le plus bas depuis une réponse GraphQL d'Infracost.")
+def get_lowest_price(response):
+    result = get_all_lowest_prices(response)
     
-#     with open('get_lower_price.json', 'w') as f:
-#         json.dump(result, f, indent=2)
+    return result
+
+def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlette:
+    """Create a Starlette application that can serve the MCP server with SSE."""
+    sse = SseServerTransport("/messages/")
+
+    async def handle_sse(request: Request) -> None:
+        async with sse.connect_sse(
+                request.scope,
+                request.receive,
+                request._send,
+        ) as (read_stream, write_stream):
+            await mcp_server.run(
+                read_stream,
+                write_stream,
+                mcp_server.create_initialization_options(),
+            )
+
+    return Starlette(
+        debug=debug,
+        routes=[
+            Route("/sse", endpoint=handle_sse),
+            Mount("/messages/", app=sse.handle_post_message),
+        ],
+    )
 
 if __name__ == "__main__":
-    server.run()
+    #server.run()
+    mcp_server = server._mcp_server
+    
+    # Create Starlette app with SSE support
+    starlette_app = create_starlette_app(mcp_server, debug=True)
+    
+    port = 8080
+    print(f"Starting MCP server with SSE transport on port {port}...")
+    print(f"SSE endpoint available at: http://localhost:{port}/sse")
+    
+    # Run the server using uvicorn
+    uvicorn.run(starlette_app, host="0.0.0.0", port=port)

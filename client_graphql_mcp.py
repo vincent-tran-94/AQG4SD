@@ -1,26 +1,26 @@
 
 """
 TESTS des prompts utilisés 
-Exemple d'un requête qui fonctionne: (2 requêtes et 0 requête vide):
-Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM with 
-each prices and in Las Vegas with Linux that have 1 vCPU and memory have 3.75 GiB wih each prices. 
+Exemple n°1 d'un requête qui fonctionne: (2 requêtes et 0 requête vide):
+Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM with each prices and in Las Vegas with Linux that have 1 vCPU and memory have 3.75 GiB wih each prices. 
 
-Autre exemple qui fonctionne: (4 requêtes <=> 2 requêtes vides):
+Exemple n°2: qui fonctionne: (4 requêtes <=> 2 requêtes vides):
 Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 2, and memory is between 2 GiB and 4 GiB with each prices.
 
-Exemple d'un requête qui bloque et n'arrive pas à faire l'appel de l'outil: (18 requêtes <=> 3 requêtes vides):
+Exemple n°3: d'un requête qui bloque et n'arrive pas à faire l'appel de l'outil: (18 requêtes <=> 3 requêtes vides):
 Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 4, and memory is between 4 GiB and 8 GiB with each prices.
+Reussi à récupérer avec la connexion SSE que la connexion STDIO
+Solution: https://medium.com/@vkrishnan9074/mcp-clients-stdio-vs-sse-a53843d9aabb
 """
 
 
 from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+from mcp.client.sse import sse_client
 from generate_graphql_query import get_all_lowest_prices
-#from server_graphql_mcp import generate_and_execute_graphql
-from mcp.types import CallToolResult
 import asyncio
 import logging
 import json
+
 
 logging.basicConfig(
     level=logging.DEBUG,
@@ -39,7 +39,7 @@ server_params = StdioServerParameters(
 
 
 
-def extract_multiple_json_from_calltoolresult(response: CallToolResult):
+def extract_multiple_json_from_calltoolresult(response):
     """
     Concatène tous les TextContent.text et extrait plusieurs objets JSON consécutifs si nécessaire.
     """
@@ -80,8 +80,11 @@ pour les instances AWS en fonction de son besoin.
 """
 
 async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(read, write) as session:
+    server_url = "http://localhost:8080/sse"
+    
+    print(f"Connecting to SSE server at {server_url}...")
+    async with sse_client(url=server_url) as streams:
+        async with ClientSession(*streams) as session:
             await session.initialize()
 
             natural_prompt = input("Enter your query : ")
@@ -89,31 +92,40 @@ async def run():
 
             #Obligatoire de mettre car le client doit recevoir les résultats dessus
             #Inconvénient: Blocage lors de renvoi des résultats si on génère trop de requêtes
+            #Reussi à récupérer avec la connexion SSE que la connexion STDIO
+            #Solution: https://medium.com/@vkrishnan9074/mcp-clients-stdio-vs-sse-a53843d9aabb
             responses = await session.call_tool(
                 "generate_and_execute_graphql",
                 arguments={"natural_prompt": natural_prompt}
             )
-            #responses = generate_and_execute_graphql(natural_prompt)
+            logger.debug(responses)
             results = extract_multiple_json_from_calltoolresult(responses)
-
-            logger.debug(f"--- Response {results}")
             logger.debug("--- Call response finished---")
+            print(results)
 
             print("\n=== ECRITURE des requêtes terminé ===")
-            print("==================================\n")
+            print("==============================")
 
             choice = input("Do you want to get the lower price? (unit: Hrs) (yes/no): ").strip().lower()
             if choice in ("oui", "o", "yes", "y"):
                 logger.debug("--- Get lower price loading ...---")
-                response_price = get_all_lowest_prices(results)
+
+                #Pour le troisième exemple, erreur de synchronisation de tâches car il n'arrive pas à retourner 
+                #le résultat du prix SACHANT qu'on a récupéré le résultat de la liste de services
+                get_lower_price_dict = await session.call_tool(
+                    "get_lowest_price",
+                    arguments={"response": results}
+                )
+                print(get_lower_price_dict)
+                get_lower_price_parsing = extract_multiple_json_from_calltoolresult(get_lower_price_dict)
 
                 print("\n=== PRODUIT LE MOINS CHER ===")
-                print(response_price)
-                logger.debug(f"Response price: {response_price}")
+                print(get_lower_price_parsing)
+                logger.debug(f"Response price: {get_lower_price_parsing}")
                 logger.debug("--- Get lower price finished...---")
                 print("=============================")
 
 
-
 if __name__ == "__main__":
     asyncio.run(run())
+    
