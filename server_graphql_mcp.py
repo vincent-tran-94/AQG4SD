@@ -28,7 +28,8 @@ désigné par le client
 # Création du serveur
 server = FastMCP("Infracost GraphQL Server")
 
-# Outil principal : générer et exécuter une requête GraphQL à partir d’un prompt
+# Outil principal : générer et exécuter une requête GraphQL à partir d’un prompt 
+# On retourne le résultat du prix une fois fait
 @server.tool(name="generate_and_execute_graphql", description="Génère un ou plusieurs requêtes GraphQL à partir d'un prompt naturel, l'exécute, et retourne le résultat.")
 def generate_and_execute_graphql(natural_prompt):
     logger.debug("--- Importation de schema en cours---")
@@ -43,19 +44,18 @@ def generate_and_execute_graphql(natural_prompt):
     results = batch_execute_graphql(graphql_queries)
     logger.debug("--- Résultats de graphql terminé---")
 
+    # Enregistrement sur un fichier json pour stocker tout les résultats 
     with open('multiple_graphql_results.json', 'w') as f:
         json.dump(results, f, indent=2)
 
-    return results
+    #Exctraction du prix le plus bas si l'utilisateur souhaitera de lui demander
+    logger.debug("--- Récupération du prix en cours ---")
+    result = get_all_lowest_prices(results)
+    logger.debug("--- Résultats de graphql terminé---")
 
-
-# Outil pour extraire le produit au prix le plus bas
-@server.tool(name="get_lowest_price", description="Extrait le produit avec le prix le plus bas depuis une réponse GraphQL d'Infracost.")
-def get_lowest_price(response):
-    result = get_all_lowest_prices(response)
-    
     return result
 
+#Application qui va servir la connexion SSE directement au serveur MCP
 def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlette:
     """Create a Starlette application that can serve the MCP server with SSE."""
     sse = SseServerTransport("/messages/")
