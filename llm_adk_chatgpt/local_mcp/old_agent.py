@@ -9,6 +9,14 @@ load_dotenv()
 OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
 MODEL_GPT_4O = "openai/gpt-4o"
 
+
+"""
+Documentations trouvés:
+https://google.github.io/adk-docs/get-started/quickstart/#__init__py  Lancement d'un premier Agent IA sur la météo
+https://docs.litellm.ai/docs/tutorials/google_adk#overview Exemple d'utilisation d'un modèle LLM externe en lien avec ADK 
+(Cas ici avec ChatGPT)
+"""
+
 def get_weather(city: str) -> dict:
     """Retrieves the current weather report for a specified city.
 

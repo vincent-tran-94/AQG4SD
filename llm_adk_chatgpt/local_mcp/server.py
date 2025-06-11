@@ -19,6 +19,12 @@ from mcp.server.models import InitializationOptions
 
 load_dotenv()
 
+"""
+cd llm_adk_chatgpt/local_mcp 
+python server.py 
+"""
+
+
 # --- Logging Setup ---
 LOG_FILE_PATH = os.path.join(os.path.dirname(__file__), "mcp_server_activity.log")
 logging.basicConfig(
