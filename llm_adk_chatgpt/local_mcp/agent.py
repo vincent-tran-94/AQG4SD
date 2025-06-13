@@ -20,7 +20,7 @@ https://github.com/bhancockio/adk-mcp-tutorial/tree/main/local_mcp
 
 When hitting the _make_subprocess_transport NotImplementedError, consider using adk web --no-reload instead.
 
-Erreur rencontré lors du test
+Erreur rencontré lors du test sur Windows
 2025-06-11 17:35:21,230 - ERROR - fast_api.py:788 - Error in event_generator: Connection closed
 Traceback (most recent call last):
     async for event in runner.run_async(
@@ -44,6 +44,11 @@ Traceback (most recent call last):
              ^^^^^^^^^^^^^^^^^^^^^^^^
     raise McpError(response_or_error.error)
 mcp.shared.exceptions.McpError: Connection closed
+
+Solution: Installer WSL
+et utiliser la version Python 3.12.3
+et puis créer votre environnement avec les packages installés dans requirements.txt
+
 """
 
 PATH_TO_YOUR_MCP_SERVER_SCRIPT = str((Path(__file__).parent / "server.py").resolve())
