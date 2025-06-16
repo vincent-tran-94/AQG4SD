@@ -2,71 +2,63 @@ from google.adk.models.lite_llm import LiteLlm
 from pathlib import Path
 import os
 from dotenv import load_dotenv
-from google.adk.agents import Agent
-from local_mcp.utils.custom_adk_patches import CustomMCPToolset as MCPToolset
-from google.adk.tools.mcp_tool.mcp_session_manager import StdioServerParameters
-from local_mcp.prompt import DB_MCP_PROMPT
+from google.adk.agents import LlmAgent
+from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseServerParams
+from local_mcp.infracost_schema import get_schema_ec2
+import jinja2
+from local_mcp.templates_infracost import prompt_template_agent, prompt_template_agent_2
+import json
 
-"""
-Commande pour lancer la partie client:
-cd llm_adk_chatgpt/
-adk web --no reload 
-
-Lien de vidéo d'explication sur le test Local MCP Server
-https://www.youtube.com/watch?v=HkzOrj2qeXI
-
-Code pour simuler:
-https://github.com/bhancockio/adk-mcp-tutorial/tree/main/local_mcp
-
-When hitting the _make_subprocess_transport NotImplementedError, consider using adk web --no-reload instead.
-
-Erreur rencontré lors du test sur Windows
-2025-06-11 17:35:21,230 - ERROR - fast_api.py:788 - Error in event_generator: Connection closed
-Traceback (most recent call last):
-    async for event in runner.run_async(
-    async for event in invocation_context.agent.run_async(invocation_context):
-    async for event in self._run_async_impl(ctx):
-    async for event in self._llm_flow.run_async(ctx):
-    async for event in self._run_one_step_async(invocation_context):
-    async for event in self._preprocess_async(invocation_context, llm_request):
-    for tool in await agent.canonical_tools(
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    resolved_tools.extend(await _convert_tool_union_to_tools(tool_union, ctx))
-                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    return await tool_union.get_tools(ctx)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    return await func(self, *args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    self._session = await self._mcp_session_manager.create_session()
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    await session.initialize()
-    result = await self.send_request(
-             ^^^^^^^^^^^^^^^^^^^^^^^^
-    raise McpError(response_or_error.error)
-mcp.shared.exceptions.McpError: Connection closed
-
-Solution: Installer WSL
-et utiliser la version Python 3.12.3
-et puis créer votre environnement avec les packages installés dans requirements.txt
-
-"""
-
-PATH_TO_YOUR_MCP_SERVER_SCRIPT = str((Path(__file__).parent / "server.py").resolve())
+PATH_TO_YOUR_MCP_SERVER_SCRIPT = str((Path(__file__).parent / "server_infracost_adk.py").resolve())
 
 load_dotenv()
 OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
 MODEL_GPT_4O = "openai/gpt-4o"
 
 
-root_agent = Agent(
-    name="db_mcp_client_agent",
+all_distinct_memory_instances = [
+  '0.5 GiB', '0.613 GiB', '1.0 GiB', '1.7 GiB', '2.0 GiB', '3.75 GiB', '4.0 GiB',
+  '5.25 GiB', '6.0 GiB', '7.0 GiB', '7.5 GiB', '8.0 GiB', '10.5 GiB', '12.0 GiB',
+  '15.0 GiB', '15.25 GiB', '16.0 GiB', '17.1 GiB', '21.0 GiB', '24.0 GiB',
+  '30.5 GiB', '30.0 GiB', '32.0 GiB', '34.2 GiB', '42.0 GiB', '48.0 GiB',
+  '60.0 GiB', '60.5 GiB', '61.0 GiB', '64.0 GiB', '68.4 GiB', '72.0 GiB',
+  '96.0 GiB', '117.0 GiB', '122.0 GiB', '128.0 GiB', '144.0 GiB', '160.0 GiB',
+  '192.0 GiB', '244.0 GiB', '256.0 GiB', '384.0 GiB', '488.0 GiB', '512.0 GiB',
+  '576.0 GiB', '732.0 GiB', '768.0 GiB', '976.0 GiB', '1024.0 GiB', '1152.0 GiB',
+  '1536.0 GiB', '1952.0 GiB', '2048.0 GiB', '3072.0 GiB', '3904.0 GiB',
+  '4096.0 GiB', '6144.0 GiB', '8192.0 GiB', '9216.0 GiB', '12288.0 GiB',
+  '16384.0 GiB', '18432.0 GiB', '24576.0 GiB', '32768.0 GiB'
+]
+
+
+distinct_vcpu_instances = [
+  '1', '2', '4', '8', '12', '16', '20', '24', '32', '36', '40', '48', '64',
+  '72', '96', '128', '192', '224', '448', '896'
+]
+
+env = jinja2.Environment()
+template = env.from_string(prompt_template_agent_2)
+schema_dict = get_schema_ec2()
+
+# Convertir le schéma Pydantic en texte lisible
+database_schema_str = json.dumps(schema_dict, indent=2)
+
+# Rendu du prompt final
+rendered_prompt = template.render(
+    database_schema=database_schema_str,
+    all_distinct_memory_instances=all_distinct_memory_instances,
+    distinct_vcpu_instances=distinct_vcpu_instances
+)
+
+
+root_agent = LlmAgent(
+    name="assistant",
     model=LiteLlm(model=MODEL_GPT_4O,api_key=OPENAI_API_KEY), # LiteLLM model string format
-    instruction=DB_MCP_PROMPT,
+    instruction=rendered_prompt,
     tools=[
         MCPToolset(
-            connection_params=StdioServerParameters(
-                command='python3', # Command to run your MCP server script
-                args=[PATH_TO_YOUR_MCP_SERVER_SCRIPT], # Argument is the path to the script
+            connection_params=SseServerParams(
+                url="http://localhost:8001/sse",
             ),
             tool_filter= None
         )

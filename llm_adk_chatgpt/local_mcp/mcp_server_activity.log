@@ -1,20 +1,11 @@
-2025-06-12 17:25:54,047 - INFO - [server.py:207] - Creating MCP Server instance for SQLite DB...
-2025-06-12 17:25:54,047 - DEBUG - [server.py:146] - Initializing server 'sqlite-db-mcp-server'
-2025-06-12 17:25:54,048 - DEBUG - [server.py:372] - Registering handler for ListToolsRequest
-2025-06-12 17:25:54,048 - DEBUG - [server.py:390] - Registering handler for CallToolRequest
-2025-06-12 17:25:54,048 - INFO - [server.py:308] - Launching SQLite DB MCP Server via stdio...
-2025-06-12 17:25:54,048 - DEBUG - [selector_events.py:64] - Using selector: EpollSelector
-2025-06-12 17:25:54,053 - INFO - [server.py:287] - MCP Stdio Server: Starting handshake with client...
-2025-06-12 17:26:04,627 - INFO - [server.py:314] - 
-MCP Server (stdio) stopped by user.
-2025-06-12 17:26:04,627 - INFO - [server.py:322] - MCP Server (stdio) process exiting.
-7:25:54,062 - DEBUG - [server.py:486] - Received message: <mcp.shared.session.RequestResponder object at 0x73d895a94d70>
-2025-06-12 17:25:54,062 - INFO - [server.py:523] - Processing request of type ListToolsRequest
-2025-06-12 17:25:54,062 - DEBUG - [server.py:525] - Dispatching request of type ListToolsRequest
-2025-06-12 17:25:54,062 - INFO - [server.py:225] - MCP Server: Received list_tools request.
-2025-06-12 17:25:54,063 - INFO - [server.py:234] - MCP Server: Advertising tool: list_db_tables, InputSchema: {'type': 'object', 'properties': {'dummy_param': {'type': 'string'}}, 'required': ['dummy_param']}
-2025-06-12 17:25:54,063 - INFO - [server.py:234] - MCP Server: Advertising tool: get_table_schema, InputSchema: {'type': 'object', 'properties': {'table_name': {'type': 'string'}}, 'required': ['table_name']}
-2025-06-12 17:25:54,063 - INFO - [server.py:234] - MCP Server: Advertising tool: query_db_table, InputSchema: {'type': 'object', 'properties': {'table_name': {'type': 'string'}, 'columns': {'type': 'string'}, 'condition': {'type': 'string'}}, 'required': ['table_name', 'columns', 'condition']}
-2025-06-12 17:25:54,063 - INFO - [server.py:234] - MCP Server: Advertising tool: insert_data, InputSchema: {'type': 'object', 'properties': {'table_name': {'type': 'string'}, 'data': {'type': 'object'}}, 'required': ['table_name', 'data']}
-2025-06-12 17:25:54,063 - INFO - [server.py:234] - MCP Server: Advertising tool: delete_data, InputSchema: {'type': 'object', 'properties': {'table_name': {'type': 'string'}, 'condition': {'type': 'string'}}, 'required': ['table_name', 'condition']}
-2025-06-12 17:25:54,064 - DEBUG - [server.py:566] - Response sent
+2025-06-16 16:56:52,589 - WARNING - [main.py:27] - python-dotenv could not parse statement starting at line 2
+2025-06-16 16:56:52,592 - DEBUG - [server.py:146] - Initializing server 'Infracost Cloud Pricing'
+2025-06-16 16:56:52,592 - DEBUG - [server.py:372] - Registering handler for ListToolsRequest
+2025-06-16 16:56:52,592 - DEBUG - [server.py:390] - Registering handler for CallToolRequest
+2025-06-16 16:56:52,592 - DEBUG - [server.py:249] - Registering handler for ListResourcesRequest
+2025-06-16 16:56:52,592 - DEBUG - [server.py:277] - Registering handler for ReadResourceRequest
+2025-06-16 16:56:52,592 - DEBUG - [server.py:221] - Registering handler for PromptListRequest
+2025-06-16 16:56:52,592 - DEBUG - [server.py:236] - Registering handler for GetPromptRequest
+2025-06-16 16:56:52,592 - DEBUG - [server.py:262] - Registering handler for ListResourceTemplatesRequest
+2025-06-16 16:56:52,592 - WARNING - [main.py:27] - python-dotenv could not parse statement starting at line 2
+2025-06-16 16:56:52,594 - DEBUG - [sse.py:84] - SseServerTransport initialized with endpoint: /messages/
