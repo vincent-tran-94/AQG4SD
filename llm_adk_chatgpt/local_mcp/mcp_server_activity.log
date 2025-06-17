@@ -1,11 +1,11 @@
-2025-06-16 17:09:52,948 - WARNING - [main.py:27] - python-dotenv could not parse statement starting at line 2
-2025-06-16 17:09:52,953 - DEBUG - [server.py:146] - Initializing server 'Infracost Cloud Pricing'
-2025-06-16 17:09:52,953 - DEBUG - [server.py:372] - Registering handler for ListToolsRequest
-2025-06-16 17:09:52,953 - DEBUG - [server.py:390] - Registering handler for CallToolRequest
-2025-06-16 17:09:52,953 - DEBUG - [server.py:249] - Registering handler for ListResourcesRequest
-2025-06-16 17:09:52,953 - DEBUG - [server.py:277] - Registering handler for ReadResourceRequest
-2025-06-16 17:09:52,953 - DEBUG - [server.py:221] - Registering handler for PromptListRequest
-2025-06-16 17:09:52,953 - DEBUG - [server.py:236] - Registering handler for GetPromptRequest
-2025-06-16 17:09:52,953 - DEBUG - [server.py:262] - Registering handler for ListResourceTemplatesRequest
-2025-06-16 17:09:52,954 - WARNING - [main.py:27] - python-dotenv could not parse statement starting at line 2
-2025-06-16 17:09:52,959 - DEBUG - [sse.py:84] - SseServerTransport initialized with endpoint: /messages/
+2025-06-17 14:45:29,468 [DEBUG] Initializing server 'Infracost Cloud Pricing'
+2025-06-17 14:45:29,469 [DEBUG] Registering handler for ListToolsRequest
+2025-06-17 14:45:29,469 [DEBUG] Registering handler for CallToolRequest
+2025-06-17 14:45:29,469 [DEBUG] Registering handler for ListResourcesRequest
+2025-06-17 14:45:29,469 [DEBUG] Registering handler for ReadResourceRequest
+2025-06-17 14:45:29,469 [DEBUG] Registering handler for PromptListRequest
+2025-06-17 14:45:29,469 [DEBUG] Registering handler for GetPromptRequest
+2025-06-17 14:45:29,469 [DEBUG] Registering handler for ListResourceTemplatesRequest
+2025-06-17 14:45:29,470 [DEBUG] SseServerTransport initialized with endpoint: /messages/
+2025-06-17 14:45:29,470 [INFO] Starting MCP server with SSE transport on port 8001...
+2025-06-17 14:45:29,470 [INFO] SSE endpoint available at: http://localhost:8001/sse

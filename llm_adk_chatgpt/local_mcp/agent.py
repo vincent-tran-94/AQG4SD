@@ -6,13 +6,16 @@ from google.adk.agents import LlmAgent
 from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseServerParams
 from local_mcp.infracost_schema import get_schema_ec2
 import jinja2
-from local_mcp.templates_infracost import prompt_template_agent, prompt_template_agent_2
+from local_mcp.templates_infracost import prompt_template_agent
+import logging
 import json
+
 
 PATH_TO_YOUR_MCP_SERVER_SCRIPT = str((Path(__file__).parent / "server_infracost_adk.py").resolve())
 
 load_dotenv()
 OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
+INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
 MODEL_GPT_4O = "openai/gpt-4o"
 
 
@@ -37,7 +40,7 @@ distinct_vcpu_instances = [
 ]
 
 env = jinja2.Environment()
-template = env.from_string(prompt_template_agent_2)
+template = env.from_string(prompt_template_agent)
 schema_dict = get_schema_ec2()
 
 # Convertir le schéma Pydantic en texte lisible
@@ -64,3 +67,5 @@ root_agent = LlmAgent(
         )
     ],
 )
+
+
