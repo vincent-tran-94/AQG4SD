@@ -61,3 +61,10 @@ Here you find the first impression of interface ADK (Agent Developpment Kit)
 
 You can insert you prompt what you want research the list services for Cloud Pricing.
 In the context, the Cloud Pricing was based in AWS Instances.
+
+### Upgrade last version google-adk 
+If a new version of google-adk is released, upgrade your package accordingly.
+```bash
+source env/bin/activate
+pip install --upgrade google-adk 
+```
