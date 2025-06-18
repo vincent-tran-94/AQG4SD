@@ -68,3 +68,33 @@ If a new version of google-adk is released, upgrade your package accordingly.
 source env/bin/activate
 pip install --upgrade google-adk 
 ```
+
+### Evaluation metrics
+
+The evalset approach utilizes a dedicated dataset called an "evalset" for evaluating agent-model interactions. Similar to a test file, the evalset contains example interactions. However, an evalset can contain multiple, potentially lengthy sessions, making it ideal for simulating complex, multi-turn conversations. Due to its ability to represent complex sessions, the evalset is well-suited for integration tests. These tests are typically run less frequently than unit tests due to their more extensive nature.
+
+In ```llm_adk_chatgpt/local_mcp``` there are two sets of 
+files available for evaluation:
+```
+evalset_EVALSET_ID.evalset.json
+.adk/eval_history/local_mcp/evalset_EVALSET_ID.evalset_result.json
+```
+
+The first file is an evalset file that contains multiple "evals," each representing a distinct session. Each eval consists of one or more turns, which include the user query, the expected tool usage, the expected intermediate agent responses, and a reference response.
+
+The second file contains result metrics generated from the evalset, which evaluate the agent's final response.
+It calculates the total number of passes and fails for each response output.
+
+In the ADK web UI, you can analyze a side-by-side comparison of the actual vs. expected outputs to identify the scores that caused the failures.
+
+<img src="llm_adk_chatgpt/local_mcp/images_readme/Pass_requests.png"/>
+
+<p style="text-align:center;">Results of Pass</p>
+
+<img src="llm_adk_chatgpt/local_mcp/images_readme/Failed_requests.png"/>
+
+<p style="text-align:center;">Results of Failed</p>
+
+<img src="llm_adk_chatgpt/local_mcp/images_readme/Caused_Failed_requests.png"/>
+
+<p style="text-align:center;">Identify comparison Actual vs Expected outputs</p>
