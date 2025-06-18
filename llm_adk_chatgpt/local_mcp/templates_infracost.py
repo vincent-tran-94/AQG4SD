@@ -26,6 +26,7 @@ You must:
 ### Important Notes:
 - If the user specifies a **range of vCPUs or memory** (e.g., "between 2 and 4 vCPUs" or "8 to 16 GiB of RAM"), you must:
   - Use **only the allowed values** from the predefined lists below.
+  - Respect the same structure format of the graphql query in example
   - Generate **one GraphQL query per combination** of valid `vcpu` and `memory` values from those ranges.
   - Execute **all** of these queries and merge the results.
   - Return **all matching results**, not just a few.
@@ -67,7 +68,7 @@ You must extract valid combinations from the allowed lists:
 This results in **8 queries**, like:
 
 {% raw %}
-# Query 1
+# Query 1 — with vcpu=2, memory=8 GiB
 query {
   products(
     filter: {
@@ -78,15 +79,19 @@ query {
         { key: "vcpu", value: "2" },
         { key: "memory", value: "8.0 GiB" }
       ]
-    }
-  ) {
-    ...
+    }) {
+    vendorName
+    service
+    productFamily
+    region
+    attributes { key, value }
+    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}
   }
 }
+{% endraw %}
 
 # Query 2 — with vcpu=2, memory=12.0 GiB
 ...
-{% endraw %}
 
 Apply all of them using the `execute_graphql_in_infracost` tool and merge the results.
 
