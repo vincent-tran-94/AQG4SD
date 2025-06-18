@@ -1,0 +1,338 @@
+{
+  "eval_set_id": "evalset660654",
+  "name": "evalset660654",
+  "description": null,
+  "eval_cases": [
+    {
+      "eval_id": "case5e3383",
+      "conversation": [
+        {
+          "invocation_id": "e-a7e3f78f-587e-497b-9864-3aec20f56c16",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Hello ! "
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Hello! How can I assist you today with your cloud compute needs?"
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1750248962.04951
+        },
+        {
+          "invocation_id": "e-afd5f884-3628-4e15-adeb-803ac5c9acc0",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "What's tools are available ? "
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "I can interpret your cloud compute requirements and retrieve pricing information using the Infracost API. If you have specific requirements such as the number of vCPUs, amount of memory, region, or operating system for cloud instances, just let me know, and I can provide you with the relevant pricing details."
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1750249875.075117
+        },
+        {
+          "invocation_id": "e-55d8ce8a-9ee1-42b3-bd49-d3a9361124d7",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM "
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Here are the AWS EC2 instances available in Singapore with 1 vCPU and 3.75 GiB of RAM running Linux:\n\n**Instance Type:** m3.medium  \n- **Price/hour:** $0.025  \n- **Region:** ap-southeast-1  \n- **Memory:** 3.75 GiB  \n- **Operating System:** Linux  \n- **Description:** Linux/UNIX (Amazon VPC), m3.medium reserved instance applied  \n- **Storage:** 1 x 4 SSD  \n\nAnother entry for the same specifics is:\n\n- **Price/hour:** $0.028  \n- **Description:** Linux/UNIX (Amazon VPC), m3.medium reserved instance applied  \n- **Storage:** 1 x 4 SSD  \n\nThere are two price points for the m3.medium instance, so you might see variations based on specific reserved or on-demand pricing options."
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call_XXyahtL5j8GwqU6vXnf3WK7m",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"ap-southeast-1\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"1\" },\n        { key: \"memory\", value: \"3.75 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              }
+            ],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1750249897.258705
+        },
+        {
+          "invocation_id": "e-b4e55b56-0ace-4a9a-9198-edc00aebe4fa",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Get AWS instances available in Singapore with Linux OS, where vCPUs are between 1 and 2,\nand memory is between 2 GiB and 4 GiB.  "
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Here are the AWS EC2 instances available in Singapore with vCPUs between 1 and 2, memory between 2 GiB and 4 GiB, running Linux:\n\n1. **Instance Type:** m3.medium  \n   - **Price/hour:** $0.025  \n   - **Region:** ap-southeast-1  \n   - **Memory:** 3.75 GiB  \n   - **Operating System:** Linux  \n   - **Description:** Linux/UNIX (Amazon VPC), m3.medium reserved instance applied  \n   - **Storage:** 1 x 4 SSD  \n\n   Additional pricing options for m3.medium: $0.028 per hour\n\n2. **Instance Type:** c4.large  \n   - **Price/hour:** $0.026  \n   - **Region:** ap-southeast-1  \n   - **Memory:** 3.75 GiB  \n   - **Operating System:** Linux  \n   - **Description:** Linux/UNIX (Amazon VPC), c4.large reserved instance applied  \n   - **Storage:** EBS only\n\n   Additional pricing options for c4.large: $0.029 and $0.03 per hour\n\nThese configurations vary by specific pricing details, likely reflecting different reserved or on-demand options."
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call_3F5rqWSHmyvO18MZ2D6FfKqf",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"ap-southeast-1\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"1\" },\n        { key: \"memory\", value: \"2.0 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              },
+              {
+                "id": "call_LRYfZRwu7hVdyvb3TO4OBhXD",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"ap-southeast-1\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"1\" },\n        { key: \"memory\", value: \"3.75 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              },
+              {
+                "id": "call_DyBcXfWGJOJZT8KRaI6B6OBn",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"ap-southeast-1\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"2\" },\n        { key: \"memory\", value: \"2.0 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              },
+              {
+                "id": "call_wfCT0IqhO5bRGeQ20mgG10GQ",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"ap-southeast-1\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"2\" },\n        { key: \"memory\", value: \"3.75 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              },
+              {
+                "id": "call_fhy3MbDkREtISxHnIDWmBm2s",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"ap-southeast-1\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"2\" },\n        { key: \"memory\", value: \"4.0 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              }
+            ],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1750249919.517163
+        },
+        {
+          "invocation_id": "e-45e02b40-6d7c-4b74-809a-3d6fd8bc2036",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Retrieve all t3.small instances from AWS provider.  "
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Here are the AWS t3.small instances available:\n\n**Instance Type:** t3.small  \n- **Price/hour:** $0.00126672  \n- **Region:** cn-northwest-1  \n- **Memory:** 2 GiB  \n- **Operating System:** Linux  \n- **Description:** Linux/UNIX (Amazon VPC), t3.small reserved instance applied  \n- **Storage:** EBS only  \n\nAdditional pricing options for t3.small in the same region:\n\n- **Price/hour:** $0.00144768  \n- **Price/hour:** $0.00204624  \n\nThese different pricing options likely relate to varying terms for reserved or on-demand instances."
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call_rOfDNGOXrGfcgyd7Xj5FSY7t",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      attributeFilters: [\n        { key: \"instanceType\", value: \"t3.small\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              }
+            ],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1750249942.486952
+        },
+        {
+          "invocation_id": "e-9c5d1dac-f532-4e1d-b0bb-37db589e7661",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Compare Linux instance plans with 1 VCPU/3.75 GB RAM between Oregon and Tokyo region.  "
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Here's a comparison of AWS Linux instance plans with 1 vCPU and 3.75 GiB RAM between the Oregon and Tokyo regions:\n\n### Oregon (us-west-2)\n1. **Instance Type:** m3.medium  \n   - **Price/hour:** $0.015  \n   - **Region:** us-west-2  \n   - **Memory:** 3.75 GiB  \n   - **Operating System:** Linux  \n   - **Description:** Linux/UNIX (Amazon VPC), m3.medium reserved instance applied  \n   - **Storage:** 1 x 4 SSD  \n\n2. **Instance Type:** m3.medium  \n   - **Price/hour:** $0.0163  \n   - **Region:** us-west-2  \n   - **Memory:** 3.75 GiB  \n   - **Operating System:** Linux  \n   - **Description:**  \n   - **Storage:** 1 x 4 SSD  \n\n### Tokyo (ap-northeast-1)\n1. **Instance Type:** m3.medium  \n   - **Price/hour:** $0.025  \n   - **Region:** ap-northeast-1  \n   - **Memory:** 3.75 GiB  \n   - **Operating System:** Linux  \n   - **Description:** Linux/UNIX (Amazon VPC), m3.medium reserved instance applied  \n   - **Storage:** 1 x 4 SSD  \n\n2. **Instance Type:** m3.medium  \n   - **Price/hour:** $0.028  \n   - **Region:** ap-northeast-1  \n   - **Memory:** 3.75 GiB  \n   - **Operating System:** Linux  \n   - **Description:** Linux/UNIX (Amazon VPC), m3.medium reserved instance applied  \n   - **Storage:** 1 x 4 SSD  \n\nThe Tokyo region generally has higher hourly rates compared to the Oregon region for the same instance type. Different pricing options may reflect variations in reserved or on-demand plans."
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "id": "call_tvhMmJ0OLtmVLHIxd3pxa2R7",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"us-west-2\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"1\" },\n        { key: \"memory\", value: \"3.75 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              },
+              {
+                "id": "call_wmfvdMDrGamQsNTLh5I55wya",
+                "args": {
+                  "graphql_query": "query {\n  products(\n    filter: {\n      vendorName: \"aws\",\n      region: \"ap-northeast-1\",\n      attributeFilters: [\n        { key: \"operatingSystem\", value: \"Linux\" },\n        { key: \"vcpu\", value: \"1\" },\n        { key: \"memory\", value: \"3.75 GiB\" }\n      ]\n    },\n  ) {\n    vendorName\n    service\n    productFamily\n    region\n    attributes { key, value }\n    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}\n  }\n}"
+                },
+                "name": "batch_execute_graphql"
+              }
+            ],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1750249952.809169
+        }
+      ],
+      "session_input": {
+        "app_name": "local_mcp",
+        "user_id": "user",
+        "state": {}
+      },
+      "creation_timestamp": 1750250043.8603606
+    }
+  ],
+  "creation_timestamp": 1750250034.5676181
+}
