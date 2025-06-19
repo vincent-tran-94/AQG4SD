@@ -7,15 +7,21 @@ from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseServerParams
 from local_mcp.infracost_schema import get_schema_ec2
 import jinja2
 from local_mcp.templates_infracost import prompt_template_agent
-import logging
 import json
-
 
 PATH_TO_YOUR_MCP_SERVER_SCRIPT = str((Path(__file__).parent / "server_infracost_adk.py").resolve())
 
 load_dotenv()
 OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
+NVIDIA_NIM_API_KEY= os.getenv("NVIDIA_NIM_API_KEY")
 INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
+
+# Les modèles de NVidia ne sont pas capable de faire des appels outils comparé à celui de OpenAI 
+# Certains modèles de Nvidia ne sont pas comptatibles pour envoyer les requêtes aux modèles LLMs
+#MODEL_NVIDIA_LLAMA = "meta/llama3-70b-instruct"
+MODEL_NVIDIA_LLAMA = "meta/llama3-8b"
+MODEL_NVIDIA_MISTRAL = "mistralai/mistral-7b-instruct-v0.3"
+MODEL_NVIDIA_GOOGLE =  "google/gemma-7b"
 MODEL_GPT_4O = "openai/gpt-4o"
 
 
@@ -43,6 +49,7 @@ env = jinja2.Environment()
 template = env.from_string(prompt_template_agent)
 schema_dict = get_schema_ec2()
 
+
 # Convertir le schéma Pydantic en texte lisible
 database_schema_str = json.dumps(schema_dict, indent=2)
 
@@ -56,14 +63,15 @@ rendered_prompt = template.render(
 
 root_agent = LlmAgent(
     name="assistant",
-    model=LiteLlm(model=MODEL_GPT_4O,api_key=OPENAI_API_KEY), # LiteLLM model string format
+    #model=LiteLlm(model=MODEL_GPT_4O,api_key=OPENAI_API_KEY), # LiteLLM model string format
+    model=LiteLlm(model="nvidia_nim/"+MODEL_NVIDIA_MISTRAL,api_key=NVIDIA_NIM_API_KEY), # LiteLLM model string format
     instruction=rendered_prompt,
     tools=[
         MCPToolset(
             connection_params=SseServerParams(
                 url="http://localhost:8001/sse",
             ),
-            tool_filter= None
+            tool_filter=["batch_execute_graphql"]
         )
     ],
 )

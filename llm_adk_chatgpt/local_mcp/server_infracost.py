@@ -2,7 +2,6 @@
 
 import requests
 import os
-from requests.exceptions import RequestException
 from dotenv import load_dotenv
 
 import uvicorn
@@ -11,7 +10,6 @@ from starlette.requests import Request
 from starlette.routing import Route, Mount
 
 from mcp.server.fastmcp import FastMCP
-from mcp.shared.exceptions import McpError
 from mcp.server import Server
 from mcp.server.sse import SseServerTransport
 import logging  # Added logging
@@ -35,7 +33,6 @@ def execute_graphql_in_infracost(graphql_query):
 
     headers={"X-Api-Key":authorization_token,
              "Content-Type": "application/json"}
-
     response = requests.post(
         "https://pricing.api.infracost.io/graphql",
         json={"query": graphql_query},
@@ -98,7 +95,6 @@ def batch_execute_graphql(graphql_query) -> list:
 
     #Prendre le meilleur produit pour chaque requête
     best_products = lower_price[:3]
-
     return best_products
 
 
@@ -135,12 +131,6 @@ if __name__ == "__main__":
     port = 8001
     logger.info(f"Starting MCP server with SSE transport on port {port}...")
     logger.info(f"SSE endpoint available at: http://localhost:{port}/sse")
-    uvicorn.run(starlette_app, host="localhost", port=8001)
+    uvicorn.run(starlette_app, host="localhost", port=port)
     # graphql_query = """query { products( filter: { vendorName: "aws", region: "ap-southeast-1", attributeFilters: [ { key: "operatingSystem", value: "Linux" }, { key: "vcpu", value: "2" }, { key: "memory", value: "4.0 GiB" } ] } ) { prices { USD unit description } region attributes { key value } } }"""
     # print(batch_execute_graphql(graphql_query))
-
-
-
-
-
-
