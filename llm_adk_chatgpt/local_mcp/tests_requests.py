@@ -1,15 +1,4 @@
 """
-Erreur d'envoir au client pour des réponses trop grandes si on envoie des résultats trop grandes:
-
-litellm.exceptions.ContextWindowExceededError: litellm.ContextWindowExceededError: 
-litellm.BadRequestError: ContextWindowExceededError: OpenAIException - This model's 
-maximum context length is 128000 tokens. However, your messages resulted in 208896 tokens (208859 in the messages, 37 in the functions). 
-Please reduce the length of the messages or functions.
-
-Solution: Stocker dans une liste et prendre le prix le moins cher pour chaque exécution de requête
-"""
-
-"""
 Tests de requêtes possibles:
 
 >>Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM 
@@ -237,4 +226,68 @@ Description : Windows (Amazon VPC), m3.medium reserved instance applied
 Stockage : 1 x 4 SSD
 Ces options sont toutes situées dans la région de la Chine du Nord, avec des prix 
 variant légèrement selon le modèle d'instance.
+"""
+
+
+"""
+LISTE DES ERREURS RENCONTRES APRES CHAQUE REQUETE ENVOYEE par l'utilisateur
+
+Erreur d'envoir au client pour des réponses trop grandes si on envoie des résultats trop grandes:
+
+litellm.exceptions.ContextWindowExceededError: litellm.ContextWindowExceededError: 
+litellm.BadRequestError: ContextWindowExceededError: OpenAIException - This model's 
+maximum context length is 128000 tokens. However, your messages resulted in 208896 tokens (208859 in the messages, 37 in the functions). 
+Please reduce the length of the messages or functions.
+
+Solution: Stocker dans une liste et prendre le prix le moins cher pour chaque exécution de requête
+
+2025-06-24 15:16:21,378 - INFO - envs.py:47 - Loaded .env file for local_mcp at /home/vincenttran/vincent-tran/llm_adk_chatgpt/local_mcp/.env
+2025-06-24 15:16:21,380 - INFO - envs.py:47 - Loaded .env file for local_mcp at /home/vincenttran/vincent-tran/llm_adk_chatgpt/local_mcp/.env
+2025-06-24 15:16:23,788 - INFO - _client.py:1025 - HTTP Request: GET https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json "HTTP/1.1 200 OK"
+2025-06-24 15:16:25,375 - ERROR - fast_api.py:788 - Error in event_generator: 'pydantic_core._pydantic_core.ValidationError' object has no attribute 'msg'
+Traceback (most recent call last):
+  File "/home/vincenttran/vincent-tran/venv/lib/python3.12/site-packages/google/adk/cli/utils/agent_loader.py", line 53, in _load_from_module_or_package
+    module_candidate = importlib.import_module(agent_name)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/vincenttran/vincent-tran/llm_adk_chatgpt/local_mcp/__init__.py", line 1, in <module>
+    from . import agent
+  File "/home/vincenttran/vincent-tran/llm_adk_chatgpt/local_mcp/agent.py", line 77, in <module>
+    connection_params=StdioServerParameters(
+                      ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vincenttran/vincent-tran/venv/lib/python3.12/site-packages/pydantic/main.py", line 253, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for StdioServerParameters
+command
+  Field required [type=missing, input_value={'url': 'python3', 'args'...er_infracost_stdio.py']}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/vincenttran/vincent-tran/venv/lib/python3.12/site-packages/google/adk/cli/fast_api.py", line 776, in event_generator
+    runner = await _get_runner_async(req.app_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vincenttran/vincent-tran/venv/lib/python3.12/site-packages/google/adk/cli/fast_api.py", line 925, in _get_runner_async
+    root_agent = agent_loader.load_agent(app_name)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vincenttran/vincent-tran/venv/lib/python3.12/site-packages/google/adk/cli/utils/agent_loader.py", line 151, in load_agent
+    agent = self._perform_load(agent_name)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vincenttran/vincent-tran/venv/lib/python3.12/site-packages/google/adk/cli/utils/agent_loader.py", line 129, in _perform_load
+    if root_agent := self._load_from_module_or_package(agent_name):
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vincenttran/vincent-tran/venv/lib/python3.12/site-packages/google/adk/cli/utils/agent_loader.py", line 79, in _load_from_module_or_package
+    e.msg = f"Fail to load '{agent_name}' module. " + e.msg
+                                                      ^^^^^
+AttributeError: 'pydantic_core._pydantic_core.ValidationError' object has no attribute 'msg'
 """
