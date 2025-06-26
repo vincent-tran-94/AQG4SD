@@ -67,8 +67,8 @@ rendered_prompt = template.render(
 
 root_agent = LlmAgent(
     name="assistant",
-    model=LiteLlm(model=MODEL_GPT_4O,api_key=OPENAI_API_KEY), # LiteLLM model string format
-    #model=LiteLlm(model="nvidia_nim/"+MODEL_NVIDIA_LLAMA,api_key=NVIDIA_NIM_API_KEY), # LiteLLM model string format
+    #model=LiteLlm(model=MODEL_GPT_4O,api_key=OPENAI_API_KEY), # LiteLLM model string format
+    model=LiteLlm(model="nvidia_nim/"+MODEL_NVIDIA_LLAMA,api_key=NVIDIA_NIM_API_KEY), # LiteLLM model string format
     #model=LiteLlm(model=MODEL_GEMINI,api_key=GEMINI_API_KEY), # LiteLLM model string format
     #model=LiteLlm(model=MODEL_GROQ_LLAMA,api_key=GROQ_API_KEY), # LiteLLM model string format
 
