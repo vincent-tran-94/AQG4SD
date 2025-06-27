@@ -1,11 +1,11 @@
-2025-06-26 09:48:28,648 [DEBUG] Initializing server 'Infracost Cloud Pricing'
-2025-06-26 09:48:28,651 [DEBUG] Registering handler for ListToolsRequest
-2025-06-26 09:48:28,652 [DEBUG] Registering handler for CallToolRequest
-2025-06-26 09:48:28,652 [DEBUG] Registering handler for ListResourcesRequest
-2025-06-26 09:48:28,652 [DEBUG] Registering handler for ReadResourceRequest
-2025-06-26 09:48:28,652 [DEBUG] Registering handler for PromptListRequest
-2025-06-26 09:48:28,652 [DEBUG] Registering handler for GetPromptRequest
-2025-06-26 09:48:28,652 [DEBUG] Registering handler for ListResourceTemplatesRequest
-2025-06-26 09:48:28,659 [DEBUG] SseServerTransport initialized with endpoint: /messages/
-2025-06-26 09:48:28,660 [INFO] Starting MCP server with SSE transport on port 8001...
-2025-06-26 09:48:28,660 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-06-26 14:50:36,177 [DEBUG] Initializing server 'Infracost Cloud Pricing'
+2025-06-26 14:50:36,177 [DEBUG] Registering handler for ListToolsRequest
+2025-06-26 14:50:36,177 [DEBUG] Registering handler for CallToolRequest
+2025-06-26 14:50:36,177 [DEBUG] Registering handler for ListResourcesRequest
+2025-06-26 14:50:36,177 [DEBUG] Registering handler for ReadResourceRequest
+2025-06-26 14:50:36,177 [DEBUG] Registering handler for PromptListRequest
+2025-06-26 14:50:36,177 [DEBUG] Registering handler for GetPromptRequest
+2025-06-26 14:50:36,177 [DEBUG] Registering handler for ListResourceTemplatesRequest
+2025-06-26 14:50:36,180 [DEBUG] SseServerTransport initialized with endpoint: /messages/
+2025-06-26 14:50:36,180 [INFO] Starting MCP server with SSE transport on port 8001...
+2025-06-26 14:50:36,180 [INFO] SSE endpoint available at: http://localhost:8001/sse

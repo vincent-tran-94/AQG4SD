@@ -5,8 +5,10 @@ from dotenv import load_dotenv
 from google.adk.agents import LlmAgent
 from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseServerParams
 from local_mcp.infracost_schema import get_schema_ec2
+from local_mcp.schema_pcr import get_schema
 import jinja2
-from local_mcp.templates_infracost import prompt_template_agent
+from local_mcp.templates_infracost import prompt_template_generate_graphql_without_schema_infracost
+from local_mcp.templates_pcr import prompt_template_generate_without_schema_pcr
 import json
 
 PATH_TO_YOUR_MCP_SERVER_SCRIPT = str((Path(__file__).parent / "server_infracost_adk.py").resolve())
@@ -51,36 +53,32 @@ distinct_vcpu_instances = [
 ]
 
 env = jinja2.Environment()
-template = env.from_string(prompt_template_agent)
+template = env.from_string(prompt_template_generate_without_schema_pcr)
 schema_dict = get_schema_ec2()
-
+schema_dict_pcr = get_schema()
 
 # Convertir le schéma Pydantic en texte lisible
-database_schema_str = json.dumps(schema_dict, indent=2)
+#database_schema_str = json.dumps(schema_dict, indent=2)
+database_schema_str = json.dumps(schema_dict_pcr, indent=2)
 
 # Rendu du prompt final
-rendered_prompt = template.render(
-    database_schema=database_schema_str,
-    all_distinct_memory_instances=all_distinct_memory_instances,
-    distinct_vcpu_instances=distinct_vcpu_instances
+# rendered_prompt = template.render(
+#     database_schema=database_schema_str,
+#     all_distinct_memory_instances=all_distinct_memory_instances,
+#     distinct_vcpu_instances=distinct_vcpu_instances
+# )
+
+rendered_prompt_pcr = template.render(
+    database_schema=database_schema_str
 )
 
 root_agent = LlmAgent(
     name="assistant",
-    #model=LiteLlm(model=MODEL_GPT_4O,api_key=OPENAI_API_KEY), # LiteLLM model string format
-    model=LiteLlm(model="nvidia_nim/"+MODEL_NVIDIA_LLAMA,api_key=NVIDIA_NIM_API_KEY), # LiteLLM model string format
+    model=LiteLlm(model=MODEL_GPT_4O,api_key=OPENAI_API_KEY), # LiteLLM model string format
+    #model=LiteLlm(model="nvidia_nim/"+MODEL_NVIDIA_LLAMA,api_key=NVIDIA_NIM_API_KEY), # LiteLLM model string format
     #model=LiteLlm(model=MODEL_GEMINI,api_key=GEMINI_API_KEY), # LiteLLM model string format
     #model=LiteLlm(model=MODEL_GROQ_LLAMA,api_key=GROQ_API_KEY), # LiteLLM model string format
-
-    instruction=rendered_prompt,
-    tools=[
-        MCPToolset(
-            connection_params=SseServerParams(
-                url="http://localhost:8001/sse",
-            ),
-            tool_filter=["batch_execute_graphql"]
-        )
-    ],
+    instruction=rendered_prompt_pcr,
 )
 
 
