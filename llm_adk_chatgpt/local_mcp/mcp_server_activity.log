@@ -1,11 +1,10 @@
-2025-06-26 14:50:36,177 [DEBUG] Initializing server 'Infracost Cloud Pricing'
-2025-06-26 14:50:36,177 [DEBUG] Registering handler for ListToolsRequest
-2025-06-26 14:50:36,177 [DEBUG] Registering handler for CallToolRequest
-2025-06-26 14:50:36,177 [DEBUG] Registering handler for ListResourcesRequest
-2025-06-26 14:50:36,177 [DEBUG] Registering handler for ReadResourceRequest
-2025-06-26 14:50:36,177 [DEBUG] Registering handler for PromptListRequest
-2025-06-26 14:50:36,177 [DEBUG] Registering handler for GetPromptRequest
-2025-06-26 14:50:36,177 [DEBUG] Registering handler for ListResourceTemplatesRequest
-2025-06-26 14:50:36,180 [DEBUG] SseServerTransport initialized with endpoint: /messages/
-2025-06-26 14:50:36,180 [INFO] Starting MCP server with SSE transport on port 8001...
-2025-06-26 14:50:36,180 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-06-30 10:46:41,852 [DEBUG] Initializing server 'Infracost Cloud Pricing'
+2025-06-30 10:46:41,852 [DEBUG] Registering handler for ListToolsRequest
+2025-06-30 10:46:41,852 [DEBUG] Registering handler for CallToolRequest
+2025-06-30 10:46:41,852 [DEBUG] Registering handler for ListResourcesRequest
+2025-06-30 10:46:41,852 [DEBUG] Registering handler for ReadResourceRequest
+2025-06-30 10:46:41,852 [DEBUG] Registering handler for PromptListRequest
+2025-06-30 10:46:41,852 [DEBUG] Registering handler for GetPromptRequest
+2025-06-30 10:46:41,852 [DEBUG] Registering handler for ListResourceTemplatesRequest
+2025-06-30 10:46:41,863 [DEBUG] Starting new HTTPS connection (1): pricing.api.infracost.io:443
+2025-06-30 10:46:56,968 [DEBUG] https://pricing.api.infracost.io:443 "POST /graphql HTTP/1.1" 200 72086

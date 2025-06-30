@@ -53,24 +53,24 @@ distinct_vcpu_instances = [
 ]
 
 env = jinja2.Environment()
-template = env.from_string(prompt_template_generate_without_example_pcr)
+template = env.from_string(prompt_template_generate_graphql_without_example_infracost )
 schema_dict = get_schema_ec2()
 schema_dict_pcr = get_schema()
 
 # Convertir le schéma Pydantic en texte lisible
-#database_schema_str = json.dumps(schema_dict, indent=2)
-database_schema_str = json.dumps(schema_dict_pcr, indent=2)
+database_schema_str = json.dumps(schema_dict, indent=2)
+#database_schema_str = json.dumps(schema_dict_pcr, indent=2)
 
 # Rendu du prompt final
-# rendered_prompt = template.render(
-#     database_schema=database_schema_str,
-#     all_distinct_memory_instances=all_distinct_memory_instances,
-#     distinct_vcpu_instances=distinct_vcpu_instances
-# )
-
-rendered_prompt_pcr = template.render(
-    database_schema=database_schema_str
+rendered_prompt = template.render(
+    database_schema=database_schema_str,
+    all_distinct_memory_instances=all_distinct_memory_instances,
+    distinct_vcpu_instances=distinct_vcpu_instances
 )
+
+# rendered_prompt = template.render(
+#     database_schema=database_schema_str
+# )
 
 root_agent = LlmAgent(
     name="assistant",
@@ -78,7 +78,7 @@ root_agent = LlmAgent(
     #model=LiteLlm(model="nvidia_nim/"+MODEL_NVIDIA_LLAMA,api_key=NVIDIA_NIM_API_KEY), # LiteLLM model string format
     #model=LiteLlm(model=MODEL_GEMINI,api_key=GEMINI_API_KEY), # LiteLLM model string format
     #model=LiteLlm(model=MODEL_GROQ_LLAMA,api_key=GROQ_API_KEY), # LiteLLM model string format
-    instruction=rendered_prompt_pcr,
+    instruction=rendered_prompt,
 )
 
 
