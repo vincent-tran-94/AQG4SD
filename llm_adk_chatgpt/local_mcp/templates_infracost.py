@@ -221,6 +221,11 @@ You must:
   - vCPU values: {{ distinct_vcpu_instances }}
   - Memory values: {{ all_distinct_memory_instances }}
 
+The generation must always start with query and define the following structure:
+Don't write name region between query and { 
+query {
+  {{ database_schema }}
+}
 
 If no results are found, say so clearly.
 """
