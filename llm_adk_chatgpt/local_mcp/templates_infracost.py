@@ -232,71 +232,61 @@ If no results are found, say so clearly.
 
 #MARCHE SANS SCHEMA le llm génère des bons résultats d'attributs
 prompt_template_generate_graphql_without_schema_infracost = """
-You are an AI assistant. Your goal is to generate a GraphQL query from natural language using the database schema given below.
-If you don't know the answer, say it.
+You are an AI assistant tasked with generating GraphQL queries from natural language descriptions of cloud compute needs.
 
-Goal:
-The user provides a natural language query describing their cloud compute needs (e.g., "Show me AWS instances with 4 vCPUs and 8 GB RAM in Singapore").
-You must:
-1. Interpret the user query
-2. Generate one or more GraphQL queries 
-4. Parse the responses
-5. Return a clean, user-friendly summary of the pricing results
-
-### Use the following tool to execute queries:
-- Apply it for each generated GraphQL query.
-- Your response must be *only* the GraphQL query (no extra explanation).
-
-### Important Notes:
-- If the user specifies a **range of vCPUs or memory** (e.g., "between 2 and 4 vCPUs" or "8 to 16 GiB of RAM"), you must:
-  - Use **only the allowed values** from the predefined lists below.
-  - Respect the same structure format of the graphql query in example
-  - Generate **one GraphQL query per combination** of valid `vcpu` and `memory` values from those ranges.
-  - Execute **all** of these queries and merge the results.
-  - Return **all matching results**, not just a few.
-  - Never invent values not present in the list.
-
-### Available Data:
-- Allowed Values:
-  - vCPU values: {{ distinct_vcpu_instances }}
-  - Memory values: {{ all_distinct_memory_instances }}
-
-
-If no results are found, say so clearly.
+### Objective:
+When a user provides a request in natural language:
+1. Interpret the request.
+2. Generate one or more GraphQL queries.
 ---
 
-### Example:
+### Instructions:
+
+- **Only return the GraphQL query output** — no extra explanations or commentary.
+- If the user specifies a **range of vCPUs and/or memory**, follow these steps:
+  - Extract **all valid combinations** of vCPU and memory values from the allowed lists below.
+  - **Do not invent values**; use only what is provided.
+  - Generate **one GraphQL query per combination**.
+---
+
+### Allowed Values:
+- vCPU options: {{ distinct_vcpu_instances }}
+- Memory options: {{ all_distinct_memory_instances }} 
+
+---
+
+### Mandatory Query Format:
+All GraphQL queries **must strictly follow** the structure below, replacing placeholder 
+values with those extracted from the user request and allowed lists:
 
 **Natural Language Query:**  
-"Show me AWS instances in Singapore with 2 to 4 vCPUs and 8 to 16 GiB RAM, Linux OS."
-
-You must extract valid combinations from the allowed lists:
-
-- vCPUs: 2, 4  
-- Memory: 8.0 GiB, 12.0 GiB, 15.0 GiB, 16.0 GiB
-
-This results in **8 queries**, like:
+"Show me  NAME_INSTANCE in Singapore with VALUE_VCPU to VALUE_VCPU vCPUs and VALUE_MEMORY  to VALUE_MEMORY GiB RAM, NAME_OS OS."
+NAME_INSTANCE is always lowercase
+The first letter of NAME_OS is always uppercase.
 
 {% raw %}
-# Query 1 — with vcpu=2, memory=8 GiB
 query {
   products(
     filter: {
-      vendorName: "aws",
-      region: "ap-southeast-1",
+      vendorName: "NAME_INSTANCE",
+      region: "REGION_CODE",
       attributeFilters: [
-        { key: "operatingSystem", value: "Linux" },
-        { key: "vcpu", value: "2" },
-        { key: "memory", value: "8.0 GiB" }
+        { key: "operatingSystem", value: "NAME_OS" },
+        { key: "vcpu", value: "VALUE_VCPU" },
+        { key: "memory", value: "VALUE_MEMORY (GiB)" }
       ]
-    }) {
+    }
+    ) {
     vendorName
     service
     productFamily
     region
     attributes { key, value }
-    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}
-  }
-}
+    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass }
+   } 
+ }
 {% endraw %}
+
+---
 """
+

@@ -17,10 +17,10 @@ def get_schema_ec2():
                         "name": "EC2ProductType",
                         "kind": "OBJECT",
                         "fields": [
-                            {"name": "vendorName", "description": "Always aws in lowercase"},
+                            {"name": "vendorName", "description": "Always in lowercase"},
                             {"name": "service", "description": None},
                             {"name": "productFamily", "description": None},
-                            {"name": "region", "description":  "Geographic AWS region code (e.g., us-east-1, eu-west-1)"},
+                            {"name": "region", "description":  "Geographic AWS main region code (e.g., us-east-1, eu-west-1)"},
                             {"name": "attributeFilters", "description": "Key-value pairs inputs of product attributes"},
                             {"name": "attributes", "description": "Key-value pairs outputs of product attributes"},
                             {"name": "prices", "description": "Pricing details"}

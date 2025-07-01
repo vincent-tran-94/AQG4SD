@@ -7,7 +7,7 @@ from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseServerParams
 from local_mcp.infracost_schema import get_schema_ec2
 from local_mcp.schema_pcr import get_schema
 import jinja2
-from local_mcp.templates_infracost import prompt_template_generate_graphql_without_example_infracost 
+from local_mcp.templates_infracost import prompt_template_generate_graphql_without_example_infracost, prompt_template_generate_graphql_without_schema_infracost, prompt_template_generate_graphql_baseline_infracost
 from local_mcp.templates_pcr import prompt_template_generate_without_example_pcr
 import json
 
@@ -53,7 +53,7 @@ distinct_vcpu_instances = [
 ]
 
 env = jinja2.Environment()
-template = env.from_string(prompt_template_generate_graphql_without_example_infracost )
+template = env.from_string(prompt_template_generate_graphql_without_schema_infracost)
 schema_dict = get_schema_ec2()
 schema_dict_pcr = get_schema()
 

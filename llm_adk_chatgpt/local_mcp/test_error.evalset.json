@@ -1,0 +1,103 @@
+{
+  "eval_set_id": "test_error",
+  "name": "test_error",
+  "description": null,
+  "eval_cases": [
+    {
+      "eval_id": "case7da727",
+      "conversation": [
+        {
+          "invocation_id": "e-48d28aeb-d0bf-45d5-ba3e-4163de8e331d",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM.\n\n"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "```graphql\nquery {\n  products(vendorName: \"aws\", region: \"ap-southeast-1\") {\n    vendorName\n    service\n    productFamily\n    region\n    attributes(filter: [{key: \"vcpu\", value: \"1\"}, {key: \"memory\", value: \"3.75 GiB\"}, {key: \"operatingSystem\", value: \"Linux\"}]) {\n      key\n      value\n    }\n    prices {\n      USD\n      unit\n      description\n      purchaseOption\n    }\n  }\n}\n```"
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1751294635.623564
+        },
+        {
+          "invocation_id": "e-821907dd-5fee-45ee-b572-a0ce4b777118",
+          "user_content": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "Hello "
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "video_metadata": null,
+                "thought": null,
+                "inline_data": null,
+                "file_data": null,
+                "thought_signature": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "function_call": null,
+                "function_response": null,
+                "text": "How can I assist you today?"
+              }
+            ],
+            "role": null
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "intermediate_responses": []
+          },
+          "creation_timestamp": 1751295832.104653
+        }
+      ],
+      "session_input": {
+        "app_name": "local_mcp",
+        "user_id": "user",
+        "state": {}
+      },
+      "creation_timestamp": 1751295857.155282
+    }
+  ],
+  "creation_timestamp": 1751295851.6088955
+}
