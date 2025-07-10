@@ -1,15 +1,3 @@
-<<<<<<< HEAD
-2025-07-01 10:25:24,456 [DEBUG] Initializing server 'Infracost Cloud Pricing'
-2025-07-01 10:25:24,456 [DEBUG] Registering handler for ListToolsRequest
-2025-07-01 10:25:24,456 [DEBUG] Registering handler for CallToolRequest
-2025-07-01 10:25:24,456 [DEBUG] Registering handler for ListResourcesRequest
-2025-07-01 10:25:24,456 [DEBUG] Registering handler for ReadResourceRequest
-2025-07-01 10:25:24,456 [DEBUG] Registering handler for PromptListRequest
-2025-07-01 10:25:24,456 [DEBUG] Registering handler for GetPromptRequest
-2025-07-01 10:25:24,457 [DEBUG] Registering handler for ListResourceTemplatesRequest
-2025-07-01 10:25:24,462 [DEBUG] Starting new HTTPS connection (1): pricing.api.infracost.io:443
-2025-07-01 10:25:30,489 [DEBUG] https://pricing.api.infracost.io:443 "POST /graphql HTTP/1.1" 200 147277
-=======
 2025-07-10 10:04:54,024 [DEBUG] Initializing server 'Infracost Cloud Pricing'
 2025-07-10 10:04:54,024 [DEBUG] Registering handler for ListToolsRequest
 2025-07-10 10:04:54,024 [DEBUG] Registering handler for CallToolRequest
@@ -112,4 +100,3 @@
 2025-07-10 10:08:50 [INFO] Récupération des réponses API terminé
 2025-07-10 10:08:50 [INFO] Top 3 produits extraits : [{'prix': 0.025, 'unit': 'Hrs', 'region': 'ap-northeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.025, 'unit': 'Hrs', 'region': 'ap-northeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.028, 'unit': 'Hrs', 'region': 'ap-northeast-1', 'description': 'Linux/UNIX (Amazon VPC), m1.medium reserved instance applied', 'instance_type': 'm1.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 410 SSD'}]
 2025-07-10 10:08:50 [INFO] 127.0.0.1:52680 - "POST /messages/?session_id=c6973e0f1d0a4da48a9a68d76a73df1e HTTP/1.1" 202
->>>>>>> 7c1864c (Correction Server MCP with connection SSE and update write logging server)

@@ -134,8 +134,6 @@ def batch_execute_graphql(graphql_query) -> list:
     log.info(f"Top 3 produits extraits : {best_products}")
     return best_products
 
-<<<<<<< HEAD
-=======
 @server.tool()
 def generate_graphql(region_code : str, name_os: str,value_vcpu: str,value_memory: str):
     result_request_infracost = f"""query {{
@@ -159,7 +157,6 @@ def generate_graphql(region_code : str, name_os: str,value_vcpu: str,value_memor
     """
     return result_request_infracost
 
->>>>>>> 7c1864c (Correction Server MCP with connection SSE and update write logging server)
 
 def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlette:
     """Create a Starlette application that can serve the MCP server with SSE."""
@@ -189,42 +186,12 @@ def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlett
 
 
 if __name__ == "__main__":
-    # mcp_server = server._mcp_server
+    mcp_server = server._mcp_server
     # # Create Starlette app with SSE support
-    # starlette_app = create_starlette_app(mcp_server, debug=True)
+    starlette_app = create_starlette_app(mcp_server, debug=True)
 
-<<<<<<< HEAD
-    # port = 8001
-    # logger.info(f"Starting MCP server with SSE transport on port {port}...")
-    # logger.info(f"SSE endpoint available at: http://localhost:{port}/sse")
-    # uvicorn.run(starlette_app, host="localhost", port=port)
-    graphql_query = """
-query {
-  products(
-    filter: {
-      vendorName: "aws",
-      region: "us-west-2",
-      attributeFilters: [
-        { key: "operatingSystem", value: "Windows" },
-        { key: "vcpu", value: "2" },
-        { key: "memory", value: "3.75 GiB" }
-      ]
-    }
-    ) {
-    vendorName
-    service
-    productFamily
-    region
-    attributes { key, value }
-    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass }
-  }
-}
-"""
-print(execute_graphql_in_infracost(graphql_query))
-=======
     port = 8001
     log.info(f"Starting MCP server with SSE transport on port {port}...")
     log.info(f"SSE endpoint available at: http://localhost:{port}/sse")
     uvicorn.run(starlette_app, host="localhost", port=port, log_config=LOGGING_CONFIG, access_log=True)
 
->>>>>>> 7c1864c (Correction Server MCP with connection SSE and update write logging server)
