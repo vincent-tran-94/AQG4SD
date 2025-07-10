@@ -1,5 +1,4 @@
 from google.adk.models.lite_llm import LiteLlm
-from pathlib import Path
 import os
 from dotenv import load_dotenv
 from google.adk.agents import LlmAgent
@@ -7,11 +6,15 @@ from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseServerParams
 from local_mcp.infracost_schema import get_schema_ec2
 from local_mcp.schema_pcr import get_schema
 import jinja2
+<<<<<<< HEAD
 from local_mcp.templates_infracost import prompt_template_generate_graphql_without_example_infracost, prompt_template_generate_graphql_without_schema_infracost, prompt_template_generate_graphql_baseline_infracost
 from local_mcp.templates_pcr import prompt_template_generate_without_example_pcr
 import json
+=======
+from local_mcp.templates_infracost import prompt_template_agent 
+from local_mcp.test_graphql_core import display_schema
+>>>>>>> 7c1864c (Correction Server MCP with connection SSE and update write logging server)
 
-PATH_TO_YOUR_MCP_SERVER_SCRIPT = str((Path(__file__).parent / "server_infracost_adk.py").resolve())
 
 load_dotenv()
 OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
@@ -52,14 +55,31 @@ distinct_vcpu_instances = [
   '72', '96', '128', '192', '224', '448', '896'
 ]
 
+<<<<<<< HEAD
 env = jinja2.Environment()
 template = env.from_string(prompt_template_generate_graphql_without_schema_infracost)
+=======
+main_regions_code_instance =  ['eu-south-2', 'il-central-1', 'us-west-1', 'us-iso-east-1', 
+                          'me-south-1', 'ap-southeast-3', 'sa-east-1', 'us-gov-west-1', 
+                          'ap-southeast-4', 'ap-northeast-2', 'ap-northeast-3', 'eu-west-3', 
+                          'us-east-2', 'ap-southeast-1', 'ap-south-1', 'af-south-1', 'eu-north-1', 
+                          'eu-south-1', 'eu-central-1', 'mx-central-1', 'us-gov-east-1', 'eu-central-2', 
+                          'ap-southeast-5', 'eu-west-2', 'ap-southeast-2', 'ca-west-1', 'us-west-2', 
+                          'ap-northeast-1', 'ap-east-1', 'ap-south-2', 'us-east-1', 'me-central-1', 
+                          'eu-west-1', 'ca-central-1','ap-southeast-4','ap-southeast-5','cn-north-1'] 
+
+
+env = jinja2.Environment()
+template = env.from_string(prompt_template_agent)
+>>>>>>> 7c1864c (Correction Server MCP with connection SSE and update write logging server)
 schema_dict = get_schema_ec2()
 schema_dict_pcr = get_schema()
+new_schema_sdl = display_schema
 
 # Convertir le schéma Pydantic en texte lisible
-database_schema_str = json.dumps(schema_dict, indent=2)
+#database_schema_str = json.dumps(schema_dict, indent=2)
 #database_schema_str = json.dumps(schema_dict_pcr, indent=2)
+database_schema_str = new_schema_sdl
 
 # Rendu du prompt final
 rendered_prompt = template.render(
@@ -79,6 +99,17 @@ root_agent = LlmAgent(
     #model=LiteLlm(model=MODEL_GEMINI,api_key=GEMINI_API_KEY), # LiteLLM model string format
     #model=LiteLlm(model=MODEL_GROQ_LLAMA,api_key=GROQ_API_KEY), # LiteLLM model string format
     instruction=rendered_prompt,
+<<<<<<< HEAD
+=======
+    tools=[
+        MCPToolset(
+            connection_params=SseServerParams(
+                url="http://localhost:8001/sse",
+            ),
+            tool_filter=["batch_execute_graphql"]
+        )
+    ],
+>>>>>>> 7c1864c (Correction Server MCP with connection SSE and update write logging server)
 )
 
 
