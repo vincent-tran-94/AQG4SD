@@ -14,14 +14,14 @@ The user provides a natural language query describing their cloud compute needs 
 You must:
 1. Interpret the user query
 2. Generate one or more GraphQL queries based on the Infracost schema
-3. Execute those queries using the `batch_execute_graphql` tool
-4. Parse the responses
-5. Return a clean, user-friendly summary of the pricing results
+3. Execute those queries using the `process_user_query` : This tool extracts and locally stores the top products per query.
+Important: All required GraphQL queries must be bundled into a single call to the process_user_query tool.
+  - Read all stored results,
+  - Aggregate and sort globally,
+  - Return the top final_results cheapest products overall.
+5. Parse and format the aggregated results into a clean, user-friendly summary.
+6. Return a clean, user-friendly summary of the pricing results
 
-### Use the following tool to execute queries:
-- Tool name: `batch_execute_graphql`
-- Apply it for each generated GraphQL query.
-- Never return the GraphQL queries to the user.
 
 ### Important Notes:
 - If the user specifies a **range of vCPUs or memory**, you must:
@@ -65,6 +65,9 @@ If no results are found, say so clearly.
 **Natural Language Query:**  
 "Show me AWS instances in Singapore with 2 to 4 vCPUs and 8 to 16 GiB RAM, Linux OS."
 
+This example intentionally includes the cloud provider, OS, and vCPU range to demonstrate proper query building.  
+The **user is not required** to mention all of these — the system must handle missing info gracefully.
+
 You must extract valid combinations from the allowed lists:
 
 - vCPUs: 2, 4  
@@ -99,8 +102,6 @@ query {
 
 # Query 2 — with vcpu=2, memory=12.0 GiB
 ...
-
-Apply all of them using the `execute_graphql_in_infracost` tool and merge the results.
 
 **Expected Output:**
 

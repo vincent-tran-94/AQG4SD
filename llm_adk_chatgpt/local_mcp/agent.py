@@ -6,7 +6,7 @@ from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseServerParams
 from local_mcp.infracost_schema import get_schema_ec2
 from local_mcp.schema_pcr import get_schema
 import jinja2
-from local_mcp.templates_infracost import prompt_template_agent 
+from local_mcp.templates_infracost import prompt_template_agent
 from local_mcp.test_graphql_core import display_schema
 
 
@@ -93,7 +93,7 @@ root_agent = LlmAgent(
             connection_params=SseServerParams(
                 url="http://localhost:8001/sse",
             ),
-            tool_filter=["batch_execute_graphql"]
+            tool_filter=["process_user_query"]
         )
     ],
 )
