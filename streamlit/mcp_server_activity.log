@@ -1,18 +1,18 @@
-2025-07-15 17:17:37,514 [DEBUG] Initializing server 'Infracost Cloud Pricing'
-2025-07-15 17:17:37,514 [DEBUG] Registering handler for ListToolsRequest
-2025-07-15 17:17:37,514 [DEBUG] Registering handler for CallToolRequest
-2025-07-15 17:17:37,514 [DEBUG] Registering handler for ListResourcesRequest
-2025-07-15 17:17:37,514 [DEBUG] Registering handler for ReadResourceRequest
-2025-07-15 17:17:37,514 [DEBUG] Registering handler for PromptListRequest
-2025-07-15 17:17:37,514 [DEBUG] Registering handler for GetPromptRequest
-2025-07-15 17:17:37,514 [DEBUG] Registering handler for ListResourceTemplatesRequest
-2025-07-15 17:17:37,516 [DEBUG] SseServerTransport initialized with endpoint: /messages/
-2025-07-15 17:17:37,516 [INFO] Starting MCP server with SSE transport on port 8001...
-2025-07-15 17:17:37,516 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-07-16 09:25:56,583 [DEBUG] Initializing server 'Infracost Cloud Pricing'
+2025-07-16 09:25:56,583 [DEBUG] Registering handler for ListToolsRequest
+2025-07-16 09:25:56,583 [DEBUG] Registering handler for CallToolRequest
+2025-07-16 09:25:56,583 [DEBUG] Registering handler for ListResourcesRequest
+2025-07-16 09:25:56,583 [DEBUG] Registering handler for ReadResourceRequest
+2025-07-16 09:25:56,583 [DEBUG] Registering handler for PromptListRequest
+2025-07-16 09:25:56,584 [DEBUG] Registering handler for GetPromptRequest
+2025-07-16 09:25:56,584 [DEBUG] Registering handler for ListResourceTemplatesRequest
+2025-07-16 09:25:56,585 [DEBUG] SseServerTransport initialized with endpoint: /messages/
+2025-07-16 09:25:56,586 [INFO] Starting MCP server with SSE transport on port 8001...
+2025-07-16 09:25:56,586 [INFO] SSE endpoint available at: http://localhost:8001/sse
 .
-2025-07-15 17:17:37,516 [INFO] SSE endpoint available at: http://localhost:8001/sse
-2025-07-15 17:17:37,516 [INFO] SSE endpoint available at: http://localhost:8001/sse
-2025-07-15 17:18:04 [INFO] 127.0.0.1:49308 - "GET /sse HTTP/1.1" 200
-2025-07-15 17:18:04 [INFO] 127.0.0.1:49312 - "POST /messages/?session_id=fc7047ce57e54e8892d27bed9ad7c6aa HTTP/1.1" 202
-2025-07-15 17:18:04 [INFO] 127.0.0.1:49312 - "POST /messages/?session_id=fc7047ce57e54e8892d27bed9ad7c6aa HTTP/1.1" 202
-2025-07-15 17:18:04 [INFO] 127.0.0.1:49312 - "POST /messages/?session_id=fc7047ce57e54e8892d27bed9ad7c6aa HTTP/1.1" 202
+2025-07-16 09:25:56,586 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-07-16 09:25:56,586 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-07-16 09:26:55 [INFO] 127.0.0.1:36928 - "GET /sse HTTP/1.1" 200
+2025-07-16 09:26:55 [INFO] 127.0.0.1:36930 - "POST /messages/?session_id=b95a232debf0484796f0d0c7b9bdff7a HTTP/1.1" 202
+2025-07-16 09:26:55 [INFO] 127.0.0.1:36930 - "POST /messages/?session_id=b95a232debf0484796f0d0c7b9bdff7a HTTP/1.1" 202
+2025-07-16 09:26:55 [INFO] 127.0.0.1:36930 - "POST /messages/?session_id=b95a232debf0484796f0d0c7b9bdff7a HTTP/1.1" 202

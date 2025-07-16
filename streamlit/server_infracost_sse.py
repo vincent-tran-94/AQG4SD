@@ -18,7 +18,9 @@ from uvicorn.config import LOGGING_CONFIG
 import json
 from pathlib import Path
 
-OUTPUT_FILE = Path("resultats_graphql.jsonl")
+NAME_OUTPUT_FILE = "results_output_request_infracost.jsonl"
+OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
+
 
 load_dotenv()
 
@@ -96,7 +98,7 @@ Il n'est pas recommandé d'imposer une limite de valeur, car, par exemple, si l'
 compare deux régions et qu'on spécifie deux valeurs de prix par région, 
 les résultats ne seront retournés que pour une seule région, et non pour les deux
 """
-def read_and_get_global_cheapest(file_path="resultats_graphql.jsonl", ascending: bool = True):
+def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = True):
     all_products = []
     with open(file_path, "r", encoding="utf-8") as f:
         for line in f:
@@ -177,7 +179,7 @@ def batch_execute_graphql(graphql_query) -> None:
     log.info(f"Top 100 produits extraits : {str(best_products[:10])}")
 
 # Fonction de nettoyage pour chaque appel d'outil
-def reset_result_file(file_path="resultats_graphql.jsonl"):
+def reset_result_file(file_path=NAME_OUTPUT_FILE):
     Path(file_path).write_text("")
     log.info("Fichier de résultats réinitialisé.")
 
@@ -228,4 +230,7 @@ if __name__ == "__main__":
     log.info(f"Starting MCP server with SSE transport on port {port}...")
     log.info(f"SSE endpoint available at: http://localhost:{port}/sse")
     uvicorn.run(starlette_app, host="localhost", port=port, log_config=LOGGING_CONFIG, access_log=True)
+
+
+
 

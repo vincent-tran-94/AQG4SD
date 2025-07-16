@@ -2,6 +2,7 @@
 import streamlit as st
 import asyncio
 from agent_cloud import ask_cloud_service_question
+from agent import ask_math_question
 
 st.title("GPT-4 + LangGraph + MCP")
 st.markdown("Posez une question relative à la tarification des services cloud d'AWS.")

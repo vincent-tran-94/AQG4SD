@@ -8,7 +8,7 @@ from langchain_mcp_adapters.tools import load_mcp_tools
 from langgraph.prebuilt import create_react_agent
 from templates_infracost import prompt_template_agent
 from langchain.schema import  HumanMessage
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage
 from test_graphql_core import display_schema
 from langchain.prompts import PromptTemplate
 
@@ -91,9 +91,7 @@ async def ask_cloud_service_question(natural_prompt):
 
                 agent_response = await agent.ainvoke(agent_input)
                 for message in agent_response["messages"]:
-                    if isinstance(message,HumanMessage):
-                        print("Message envoyé par l'utilisateur:",message.content)
-                    elif isinstance(message, ToolMessage):
+                    if isinstance(message, AIMessage):
                         return message.content
                 return "No response from agent."
             except Exception as e:
