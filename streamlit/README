@@ -41,10 +41,5 @@ Open a new terminal to launch Client
 ```bash
 python agent.py
 ```
-### Launch Streamlit
-Open a new terminal to launch Client
-```bash
-streamlit run app.py
-```
 
 

@@ -40,7 +40,7 @@ file_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(messa
 # Ajouter le handler à tous les loggers uvicorn
 for name in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
     log = logging.getLogger(name)
-    log.setLevel(logging.INFO)
+    log.setLevel(logging.DEBUG)
     log.addHandler(file_handler)
 
 LOGGING_CONFIG["formatters"]["detailed"] = {
@@ -67,23 +67,23 @@ def execute_graphql_in_infracost(graphql_query):
     headers={"X-Api-Key":authorization_token,
              "Content-Type": "application/json"}
     
-    log.info("Envoi de la requête GraphQL vers Infracost API...")
+    logger.info("Envoi de la requête GraphQL vers Infracost API...")
 
     response = requests.post(
         "https://pricing.api.infracost.io/graphql",
         json={"query": graphql_query},
         headers=headers
     )
-    log.info(f"Status de réponse: {response.status_code}")
-    log.info(f"Réponse brute de l’API Infracost : {response.text[:200]}")
+    logger.info(f"Status de réponse: {response.status_code}")
+    logger.info(f"Réponse brute de l’API Infracost : {response.text[:200]}")
 
     if response.status_code != 200:
-        log.warning(f"Erreur API {response.status_code}: {response.text}")
+        logger.warning(f"Erreur API {response.status_code}: {response.text}")
     try:
         response_json = response.json() 
         return response_json
     except requests.exceptions.JSONDecodeError as e:
-        log.info("JSON Decode Error:", e)
+        logger.info("JSON Decode Error:", e)
         return {"error": "Response is not JSON", "content": response.text}
 
     
@@ -110,7 +110,7 @@ def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = T
 
     produits_tries = sorted(all_products, key=lambda x: x["prix"], reverse=not ascending)
     ordre = "croissants" if ascending else "décroissants"
-    log.info(f"Top des meilleurs prix {ordre} : {str(produits_tries[:10])}")
+    logger.info(f"Top des meilleurs prix {ordre} : {str(produits_tries[:10])}")
     return produits_tries
 
 """
@@ -121,11 +121,11 @@ En effet, si l'utilisateur demande un grand nombre de produits avec une plage de
 cela peut entraîner des erreurs liées à la limite de tokens lors de la transmission de la réponse du serveur vers le client
 """
 def batch_execute_graphql(graphql_query) -> None:
-    log.info(f"Appel batch_execute_graphql avec la requête GraphQL : {graphql_query}")
+    logger.info(f"Appel batch_execute_graphql avec la requête GraphQL : {graphql_query}")
 
     prices_and_products_extraits = []
     response = execute_graphql_in_infracost(graphql_query)
-    log.info(f"Récupération des réponses API terminé")
+    logger.info(f"Récupération des réponses API terminé")
 
     for produit in response["data"]["products"]:
         region = produit.get("region", "")
@@ -176,15 +176,16 @@ def batch_execute_graphql(graphql_query) -> None:
             if ligne_json not in seen:
                 f.write(ligne_json + "\n")
                 seen.add(ligne_json)
-    log.info(f"Top 3 produits extraits : {str(best_products[:10])}")
+    logger.info(f"Top 3 produits extraits : {str(best_products[:10])}")
 
 # Fonction de nettoyage pour chaque appel d'outil
 def reset_result_file(file_path=NAME_OUTPUT_FILE):
     Path(file_path).write_text("")
-    log.info("Fichier de résultats réinitialisé.")
+    logger.info("Fichier de résultats réinitialisé.")
 
 @server.tool()
 def process_user_query(all_graphql_queries: list[str], ascending: bool = True):
+    logger.info("Démarrage de l'appel de outil.")
     reset_result_file()  #Nettoyage des services pour chaque traitement de requête par utilisateur
 
     for gql_query in all_graphql_queries: #Exécution de chaque sous requête de combinaison possible
@@ -227,8 +228,8 @@ if __name__ == "__main__":
     starlette_app = create_starlette_app(mcp_server, debug=True)
 
     port = 8001
-    log.info(f"Starting MCP server with SSE transport on port {port}...")
-    log.info(f"SSE endpoint available at: http://localhost:{port}/sse")
+    logger.info(f"Starting MCP server with SSE transport on port {port}...")
+    logger.info(f"SSE endpoint available at: http://localhost:{port}/sse")
     uvicorn.run(starlette_app, host="localhost", port=port, log_config=LOGGING_CONFIG, access_log=True)
 
 
