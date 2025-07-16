@@ -18,7 +18,7 @@ from uvicorn.config import LOGGING_CONFIG
 import json
 from pathlib import Path
 
-NAME_OUTPUT_FILE = "results_output_request_infracost.jsonl"
+NAME_OUTPUT_FILE = "results_output_request_infracost.json"
 OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
 
 
