@@ -1,18 +1,67 @@
-2025-07-16 09:25:56,583 [DEBUG] Initializing server 'Infracost Cloud Pricing'
-2025-07-16 09:25:56,583 [DEBUG] Registering handler for ListToolsRequest
-2025-07-16 09:25:56,583 [DEBUG] Registering handler for CallToolRequest
-2025-07-16 09:25:56,583 [DEBUG] Registering handler for ListResourcesRequest
-2025-07-16 09:25:56,583 [DEBUG] Registering handler for ReadResourceRequest
-2025-07-16 09:25:56,583 [DEBUG] Registering handler for PromptListRequest
-2025-07-16 09:25:56,584 [DEBUG] Registering handler for GetPromptRequest
-2025-07-16 09:25:56,584 [DEBUG] Registering handler for ListResourceTemplatesRequest
-2025-07-16 09:25:56,585 [DEBUG] SseServerTransport initialized with endpoint: /messages/
-2025-07-16 09:25:56,586 [INFO] Starting MCP server with SSE transport on port 8001...
-2025-07-16 09:25:56,586 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-07-16 14:42:37,804 [DEBUG] Initializing server 'Infracost Cloud Pricing'
+2025-07-16 14:42:37,805 [DEBUG] Registering handler for ListToolsRequest
+2025-07-16 14:42:37,805 [DEBUG] Registering handler for CallToolRequest
+2025-07-16 14:42:37,805 [DEBUG] Registering handler for ListResourcesRequest
+2025-07-16 14:42:37,805 [DEBUG] Registering handler for ReadResourceRequest
+2025-07-16 14:42:37,805 [DEBUG] Registering handler for PromptListRequest
+2025-07-16 14:42:37,805 [DEBUG] Registering handler for GetPromptRequest
+2025-07-16 14:42:37,805 [DEBUG] Registering handler for ListResourceTemplatesRequest
+2025-07-16 14:42:37,807 [DEBUG] SseServerTransport initialized with endpoint: /messages/
+2025-07-16 14:42:37,807 [INFO] Starting MCP server with SSE transport on port 8001...
+2025-07-16 14:42:37,807 [INFO] SSE endpoint available at: http://localhost:8001/sse
 .
-2025-07-16 09:25:56,586 [INFO] SSE endpoint available at: http://localhost:8001/sse
-2025-07-16 09:25:56,586 [INFO] SSE endpoint available at: http://localhost:8001/sse
-2025-07-16 09:26:55 [INFO] 127.0.0.1:36928 - "GET /sse HTTP/1.1" 200
-2025-07-16 09:26:55 [INFO] 127.0.0.1:36930 - "POST /messages/?session_id=b95a232debf0484796f0d0c7b9bdff7a HTTP/1.1" 202
-2025-07-16 09:26:55 [INFO] 127.0.0.1:36930 - "POST /messages/?session_id=b95a232debf0484796f0d0c7b9bdff7a HTTP/1.1" 202
-2025-07-16 09:26:55 [INFO] 127.0.0.1:36930 - "POST /messages/?session_id=b95a232debf0484796f0d0c7b9bdff7a HTTP/1.1" 202
+2025-07-16 14:42:37,807 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-07-16 14:42:37,807 [INFO] SSE endpoint available at: http://localhost:8001/sse
+2025-07-16 14:42:42 [INFO] 127.0.0.1:43788 - "GET /sse HTTP/1.1" 200
+2025-07-16 14:42:42 [INFO] 127.0.0.1:43792 - "POST /messages/?session_id=62056c3bb43c49d4adaa42f57faca3b7 HTTP/1.1" 202
+2025-07-16 14:42:44 [INFO] 127.0.0.1:43792 - "POST /messages/?session_id=62056c3bb43c49d4adaa42f57faca3b7 HTTP/1.1" 202
+2025-07-16 14:42:44 [INFO] 127.0.0.1:43792 - "POST /messages/?session_id=62056c3bb43c49d4adaa42f57faca3b7 HTTP/1.1" 202
+2025-07-16 14:42:51 [INFO] 127.0.0.1:42324 - "POST /messages/?session_id=62056c3bb43c49d4adaa42f57faca3b7 HTTP/1.1" 202
+2025-07-16 14:42:51 [INFO] Fichier de résultats réinitialisé.
+2025-07-16 14:42:51 [INFO] Appel batch_execute_graphql avec la requête GraphQL : {products(filter: {vendorName: "aws", region: "ap-southeast-1", attributeFilters: [{key: "vcpu", value: "1"}, {key: "memory", value: "3.75 GiB"}, {key: "operatingSystem", value: "Linux"}]}) {vendorName service productFamily region attributes {key value} prices {USD unit description purchaseOption termPurchaseOption termLength termOfferingClass}}}
+2025-07-16 14:42:51 [INFO] Envoi de la requête GraphQL vers Infracost API...
+2025-07-16 14:43:00 [INFO] Status de réponse: 200
+2025-07-16 14:43:00 [INFO] Réponse brute de l’API Infracost : {"data":{"products":[{"vendorName":"aws","service":"AmazonEC2","productFamily":"Compute Instance","region":"ap-southeast-1","attributes":[{"key":"ecu","value":"3"},{"key":"vcpu","value":"1"},{"key":"m
+2025-07-16 14:43:00 [INFO] Récupération des réponses API terminé
+2025-07-16 14:43:00 [INFO] Top 3 produits extraits : [{'prix': 0.025, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.028, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.028, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}]
+2025-07-16 14:43:00 [INFO] Top des meilleurs prix croissants : [{'prix': 0.025, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.028, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}]
+2025-07-16 14:43:25 [INFO] 127.0.0.1:43222 - "GET /sse HTTP/1.1" 200
+2025-07-16 14:43:25 [INFO] 127.0.0.1:43224 - "POST /messages/?session_id=facb6c70fc254e008b162cb937dc902c HTTP/1.1" 202
+2025-07-16 14:43:26 [INFO] 127.0.0.1:43224 - "POST /messages/?session_id=facb6c70fc254e008b162cb937dc902c HTTP/1.1" 202
+2025-07-16 14:43:26 [INFO] 127.0.0.1:43224 - "POST /messages/?session_id=facb6c70fc254e008b162cb937dc902c HTTP/1.1" 202
+2025-07-16 14:44:08 [INFO] 127.0.0.1:57680 - "GET /sse HTTP/1.1" 200
+2025-07-16 14:44:08 [INFO] 127.0.0.1:57690 - "POST /messages/?session_id=9db4c09be33d492483bbe440ceadb885 HTTP/1.1" 202
+2025-07-16 14:44:09 [INFO] 127.0.0.1:57690 - "POST /messages/?session_id=9db4c09be33d492483bbe440ceadb885 HTTP/1.1" 202
+2025-07-16 14:44:09 [INFO] 127.0.0.1:57690 - "POST /messages/?session_id=9db4c09be33d492483bbe440ceadb885 HTTP/1.1" 202
+2025-07-16 14:44:19 [INFO] 127.0.0.1:57562 - "POST /messages/?session_id=9db4c09be33d492483bbe440ceadb885 HTTP/1.1" 202
+2025-07-16 14:44:19 [INFO] Fichier de résultats réinitialisé.
+2025-07-16 14:44:19 [INFO] Appel batch_execute_graphql avec la requête GraphQL : query {
+  products (
+    filter: {
+      vendorName: "aws",
+      region: "ap-southeast-1",
+      attributeFilters: [
+        { key: "vcpu", value: "1" },
+        { key: "memory", value: "3.75 GiB" },
+        { key: "operatingSystem", value: "Linux" }
+      ]
+    }
+  ) {
+    vendorName,
+    service,
+    productFamily,
+    region,
+    attributes { key value },
+    prices { USD unit description purchaseOption termPurchaseOption termLength termOfferingClass }
+  }
+}
+2025-07-16 14:44:19 [INFO] Envoi de la requête GraphQL vers Infracost API...
+2025-07-16 14:44:20 [INFO] Status de réponse: 200
+2025-07-16 14:44:20 [INFO] Réponse brute de l’API Infracost : {"data":{"products":[{"vendorName":"aws","service":"AmazonEC2","productFamily":"Compute Instance","region":"ap-southeast-1","attributes":[{"key":"ecu","value":"3"},{"key":"vcpu","value":"1"},{"key":"m
+2025-07-16 14:44:20 [INFO] Récupération des réponses API terminé
+2025-07-16 14:44:20 [INFO] Top 3 produits extraits : [{'prix': 0.025, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.028, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.028, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}]
+2025-07-16 14:44:20 [INFO] Top des meilleurs prix croissants : [{'prix': 0.025, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}, {'prix': 0.028, 'unit': 'Hrs', 'region': 'ap-southeast-1', 'description': 'Linux/UNIX (Amazon VPC), m3.medium reserved instance applied', 'instance_type': 'm3.medium', 'memory': '3.75 GiB', 'os': 'Linux', 'storage': '1 x 4 SSD'}]
+2025-07-16 14:44:35 [INFO] 127.0.0.1:41002 - "GET /sse HTTP/1.1" 200
+2025-07-16 14:44:35 [INFO] 127.0.0.1:41004 - "POST /messages/?session_id=208df991fbf7436593d089b3aedfec21 HTTP/1.1" 202
+2025-07-16 14:44:47 [INFO] 127.0.0.1:48938 - "POST /messages/?session_id=208df991fbf7436593d089b3aedfec21 HTTP/1.1" 202
+2025-07-16 14:44:47 [INFO] 127.0.0.1:48938 - "POST /messages/?session_id=208df991fbf7436593d089b3aedfec21 HTTP/1.1" 202

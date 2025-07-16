@@ -166,7 +166,7 @@ def batch_execute_graphql(graphql_query) -> None:
 
     # Top 5 local
     lower_price = sorted(prices_and_products_extraits, key=lambda x: x["prix"])
-    best_products = lower_price[:100] #Limitation du nombre de produits extraits par exécution de requête
+    best_products = lower_price[:3] #Limitation du nombre de produits extraits par exécution de requête
 
     # Écriture dans le fichier temporaire de stockage global 
     seen = set()  # Pour stocker les produits écrits dans cette session
@@ -176,7 +176,7 @@ def batch_execute_graphql(graphql_query) -> None:
             if ligne_json not in seen:
                 f.write(ligne_json + "\n")
                 seen.add(ligne_json)
-    log.info(f"Top 100 produits extraits : {str(best_products[:10])}")
+    log.info(f"Top 3 produits extraits : {str(best_products[:10])}")
 
 # Fonction de nettoyage pour chaque appel d'outil
 def reset_result_file(file_path=NAME_OUTPUT_FILE):
