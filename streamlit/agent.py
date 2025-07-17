@@ -8,7 +8,7 @@ import asyncio
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langgraph.prebuilt import create_react_agent
 from templates_infracost import prompt_template_agent
-from langchain.schema import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
 from langchain.chat_models import init_chat_model
@@ -97,8 +97,21 @@ async def ask_cloud_service_question():
                 agent_response = await agent.ainvoke(agent_input)
 
                 for message in agent_response["messages"]:
-                    if isinstance(message, AIMessage):
-                        print(message.content)
+                    if isinstance(message, HumanMessage):
+                        print(f"USER: {message.content}")
+                    elif isinstance(message, AIMessage):
+                        # An AIMessage can contain tool calls OR a final answer OR both
+                        if message.tool_calls:
+                            print("AGENT (Tool Call):")
+                            for tool_call in message.tool_calls:
+                                print(f"  Tool Name: {tool_call['name']}")
+                                print(f"  Tool Args: {tool_call['args']}")
+                                print(f"  Tool ID: {tool_call['id']}")
+                        if message.content: # This is typically the final answer or an intermediate thought
+                            print(f"AGENT (Response/Thought): {message.content}")
+                    elif isinstance(message, ToolMessage):
+                        # ToolMessage contains the output of a tool call
+                        print(f"TOOL OUTPUT (from {message.name}, ID: {message.tool_call_id}): {message.content}")
                     else:
                         print("No response from agent.")
 

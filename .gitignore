@@ -1,2 +1,7 @@
 venv/
 venv_streamlit/
+.env
+mcp_server_activity.log
+results_output_request_infracost.json
+streamlit/mcp_server_activity.log
+streamlit/results_output_request_infracost.json
