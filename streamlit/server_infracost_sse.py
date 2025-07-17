@@ -13,8 +13,10 @@ from starlette.responses import Response
 from mcp.server.fastmcp import FastMCP
 from mcp.server import Server
 from mcp.server.sse import SseServerTransport
+
 import logging  # Added logging
 from uvicorn.config import LOGGING_CONFIG
+
 import json
 from pathlib import Path
 
@@ -24,38 +26,58 @@ OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
 
 load_dotenv()
 
-logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    filename="mcp_server_activity.log",  # fichier de logs
-    filemode='w'  # mode 'a' pour append (ajouter), 'w' pour écraser à chaque démarrage
-)
+def setup_logging(
+    log_filename: str = "mcp_server_activity.log",
+    level: int = logging.DEBUG,
+    filemode: str = "w"
+) -> logging.Logger:
+    """
+    Configure and return a logger writing to `log_filename`.
+    Also sets up Uvicorn loggers to write to the same file.
+    """
+    # Configure global logging
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        filename=log_filename,
+        filemode=filemode,
+    )
 
-logger = logging.getLogger(__name__)
+    # Create main logger for current module
+    logger = logging.getLogger(__name__)
+    logger.setLevel(level)
 
-# === Rediriger les logs Uvicorn dans le fichier ===
-file_handler = logging.FileHandler("mcp_server_activity.log")
-file_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    # Avoid duplicate handlers
+    if not logger.handlers:
+        file_handler = logging.FileHandler(log_filename, mode='a', encoding='utf-8')
+        file_handler.setLevel(level)
+        formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
 
-# Ajouter le handler à tous les loggers uvicorn
-for name in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
-    log = logging.getLogger(name)
-    log.setLevel(logging.DEBUG)
-    log.addHandler(file_handler)
+    # Also configure Uvicorn loggers
+    for name in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
+        uvicorn_logger = logging.getLogger(name)
+        uvicorn_logger.setLevel(level)
+        uvicorn_logger.addHandler(file_handler)
 
-LOGGING_CONFIG["formatters"]["detailed"] = {
-    "format": "%(asctime)s [%(levelname)s] %(message)s",
-    "datefmt": "%Y-%m-%d %H:%M:%S",
-}
+    # Optional: also configure the Uvicorn LOGGING_CONFIG if needed
+    LOGGING_CONFIG["formatters"]["detailed"] = {
+        "format": "%(asctime)s [%(levelname)s] %(message)s",
+        "datefmt": "%Y-%m-%d %H:%M:%S",
+    }
 
+    LOGGING_CONFIG["handlers"]["file"] = {
+        "class": "logging.FileHandler",
+        "formatter": "detailed",
+        "filename": log_filename,
+    }
 
-LOGGING_CONFIG["handlers"]["file"] = {
-    "class": "logging.FileHandler",
-    "formatter": "detailed",
-    "filename": "mcp_server_activity.log",
-}
+    LOGGING_CONFIG["loggers"]["uvicorn.access"]["handlers"] = ["default", "file"]
 
-LOGGING_CONFIG["loggers"]["uvicorn.access"]["handlers"] = ["default", "file"]
+    return logger
+
+logger = setup_logging()
 
 # Create an MCP server instance with an identifier ("Infracost Cloud Pricing")
 server = FastMCP("Infracost Cloud Pricing")

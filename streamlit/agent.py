@@ -82,9 +82,15 @@ async def ask_cloud_service_question():
             )
 
             # Create and run the agent (OpenAI or Gemini)
-            llm = init_chat_model("openai:gpt-4.1")
-            agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
-        
+            #Ce modèle n'est pas compatible pour qui fasse correctement l'appel d'outil utilisé
+            #agent = create_react_agent("openai:gpt-4", tools=tools, prompt=prompt_agent)
+
+            #Solution: la version openai:gpt-4o que j'ai déjà utilisé pour ADK marche mieux 
+            #et aussi pour la version gpt-4.1
+            agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
+
+
             try:
                 agent_input = {
                     "messages": [HumanMessage(content=natural_prompt)],
