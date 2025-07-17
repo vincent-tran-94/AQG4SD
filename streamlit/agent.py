@@ -11,6 +11,7 @@ from templates_infracost import prompt_template_agent
 from langchain.schema import AIMessage, HumanMessage
 from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
+from langchain.chat_models import init_chat_model
 
 
 all_distinct_memory_instances = [
@@ -81,7 +82,8 @@ async def ask_cloud_service_question():
             )
 
             # Create and run the agent (OpenAI or Gemini)
-            agent = create_react_agent("openai:gpt-4", tools=tools, prompt=prompt_agent)
+            llm = init_chat_model("openai:gpt-4.1")
+            agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
         
             try:
                 agent_input = {
@@ -94,20 +96,12 @@ async def ask_cloud_service_question():
 
                 agent_response = await agent.ainvoke(agent_input)
 
-                #Chaque message il arrive à envoyer une requête au serveur mais au bout de la deuxième fois il n'arrive plus effectuer à faire 
-                #l'appel de l'outil
-                # for message in agent_response["messages"]:
-                #     if isinstance(message,HumanMessage):
-                #         print("Message envoyé par l'utilisateur:",message.content)
-                #     elif isinstance(message, AIMessage):
-                #         print(message.content)
                 for message in agent_response["messages"]:
                     if isinstance(message, AIMessage):
                         print(message.content)
                     else:
                         print("No response from agent.")
 
-                return "No response from agent."
             except Exception as e:
                 print(f"Erreur lors de l'appel de l'agent : {e}")
 
