@@ -2,7 +2,6 @@
 import streamlit as st
 import asyncio
 from agent import ask_cloud_service_question
-import json
 import os
 import ast
 
@@ -32,10 +31,6 @@ def clear_history_file():
 # ========================
 def show_sidebar():
     with st.sidebar:
-        st.header("Options")
-
-        st.button("Show/Hide History", on_click=toggle_history)
-
         if st.button("🧹 Reset history"):
             clear_history_file()
             st.success("History cleared.")
@@ -44,8 +39,7 @@ def show_sidebar():
             display_history()
 
 
-def toggle_history():
-    st.session_state.show_history = not st.session_state.show_history
+
 
 
 # ========================
@@ -57,13 +51,12 @@ def parse_line(line):
         return None
     return {
         "USER MESSAGE": parts[0],
-        "TOOL CALLS": parts[1],
-        "TOOL OUTPUTS": parts[2],
+        "TOOL NAME": parts[1],
+        "TOOL CALLS": parts[2],
     }
 
-
 def display_history():
-    st.subheader("🕓 History of Results")
+    st.subheader("🕓 History of results with tools")
 
     if not os.path.exists(FILE_PATH):
         st.info("No history available.")
@@ -84,10 +77,14 @@ def display_history():
         if not data:
             continue
 
-        with st.expander(f"🔍 Prompt n°{i + 1}", expanded=False):
+        with st.expander(f"🔍 Prompt with tool n°{i + 1}", expanded=False):
             # USER MESSAGE
             st.markdown("#### Message User")
             st.markdown(f"{data.get('USER MESSAGE', '')}")
+
+            # USER MESSAGE
+            st.markdown("#### Tool Name")
+            st.markdown(f"{data.get('TOOL NAME', '')}")
 
             # TOOL CALLS
             st.markdown("#### Results from GraphQL Call Tools")
@@ -98,33 +95,15 @@ def display_history():
             except Exception:
                 st.markdown(data.get('TOOL CALLS', 'No calls Tool available'))
 
-            # TOOL OUTPUTS
-            st.markdown("#### All Tools Results")
-            try:
-                outputs_list = json.loads(data['TOOL OUTPUTS'].replace('\n', ''))
-                if isinstance(outputs_list, list):
-                    for j, output_str in enumerate(outputs_list):
-                        st.markdown(f"**Result Tool n°{j+1}**")
-                        try:
-                            st.json(json.loads(output_str))
-                        except:
-                            st.code(output_str, language='json')
-                else:
-                    st.code(str(data['TOOL OUTPUTS']), language='text')
-            except:
-                st.code(str(data['TOOL OUTPUTS']), language='text')
-
             # FINAL RESPONSE
             st.markdown("#### Final Response")
             st.markdown(f"{st.session_state.last_response}")
 
 
-
 # ========================
-# MAIN STREAMLIT
+# INTERFACE STREAMLIT
 # ========================
 initialize_session()
-show_sidebar()
 
 st.title("Agent IA Cloud Pricing AWS")
 st.markdown("Ask a question about AWS Cloud service pricing.")
@@ -132,13 +111,15 @@ st.markdown("Ask a question about AWS Cloud service pricing.")
 user_input = st.text_input("Ask question :")
 
 if st.button("Send") and user_input:
-    with st.spinner("AI thinks..."):
+    with st.spinner("Processing..."):
         response = asyncio.run(ask_cloud_service_question(user_input))
         st.session_state.last_response = response
 
 if st.session_state.last_response:
     st.success("AI Response:")
     st.write(st.session_state.last_response)
+
+show_sidebar()
 
 
 

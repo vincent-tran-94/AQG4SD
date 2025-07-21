@@ -79,15 +79,9 @@ async def ask_cloud_service_question(natural_prompt):
                 main_regions_code_instance=main_regions_code_instance 
             )
 
-            # Create and run the agent (OpenAI or Gemini)
-            #Ce modèle n'est pas compatible pour qui fasse correctement l'appel d'outil utilisé
             #agent = create_react_agent("openai:gpt-4", tools=tools, prompt=prompt_agent)
-
-            #Solution: la version openai:gpt-4o que j'ai déjà utilisé pour ADK marche mieux 
-            #et aussi pour la version gpt-4.1
             #agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
             agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
-
 
             try:
                 agent_input = {
@@ -105,35 +99,39 @@ async def ask_cloud_service_question(natural_prompt):
                         user_message = message.content
                         print(f"USER: {message.content}")
                     elif isinstance(message, ToolMessage):
-                        # ToolMessage contains the output of a tool call
-                        tool_output = message.content
                         print(f"TOOL OUTPUT (from {message.name}, ID: {message.tool_call_id}): {message.content}")
                     elif isinstance(message, AIMessage):
+                        print(message)
                         # An AIMessage can contain tool calls OR a final answer OR both
                         if message.tool_calls:
                             print("AGENT (Tool Call):")
                             for tool_call in message.tool_calls:
+                                print(tool_call)
+                                tool_name = tool_call['name']
                                 print(f"  Tool Name: {tool_call['name']}")
                                 list_args_graphql_queries = tool_call['args']['all_graphql_queries']
                                 print(f"  Tool Args: {tool_call['args']}")
                                 print(f"  Tool ID: {tool_call['id']}")
-                        if message.content: # This is typically the final answer or an intermediate thought
+                            
+                            #Write History in Streamlit with tools
+                            write_results_text(user_message,tool_name,list_args_graphql_queries)
+                    
+                        #FinalResponse
+                        if message.content:
+                            final_response = message.content
                             print(f"AGENT (Response/Thought): {message.content}")
-                            write_results_text(user_message, list_args_graphql_queries, tool_output)
-                            return message.content
+                            return final_response 
                     else:
                         print("No response from agent.")
 
-                     
             except Exception as e:
-                print(f"Erreur lors de l'appel de l'agent : {e}")
+                print(f"Error calling agent : {e}")
 
 
 
-def write_results_text(message_user: str, args_graph_queries: list[str], tool_output: list[str]):
-    header = "USER MESSAGE | TOOL CALLS | TOOL OUTPUTS"
-    separator = "-" * 100 + "\n"
-    line = f"{message_user} | {args_graph_queries} | {tool_output} \n"
+def write_results_text(message_user: str,name_tool: str, args_graph_queries: list[str]):
+    header = "USER MESSAGE | TOOL NAME | TOOL CALLS \n"
+    line = f"{message_user} | {name_tool} | {args_graph_queries} \n"
     file_path = "results_history.txt"
 
     write_header = not os.path.exists(file_path) or os.path.getsize(file_path) == 0
@@ -141,7 +139,6 @@ def write_results_text(message_user: str, args_graph_queries: list[str], tool_ou
     with open(file_path, "a", encoding="utf-8") as f:
         if write_header:
             f.write(header)
-            f.write(separator)
         f.write(line)
 
 
