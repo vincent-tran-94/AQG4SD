@@ -123,7 +123,7 @@ if st.button("Send") and user_input:
 show_sidebar()
 
 if st.session_state.last_response:
-    st.success("AI Response:")
+    #st.success("AI Response:")
     st.write(st.session_state.last_response)
 
 
