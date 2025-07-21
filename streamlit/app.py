@@ -31,6 +31,9 @@ def clear_history_file():
 # ========================
 def show_sidebar():
     with st.sidebar:
+
+        st.button("Show/Hide History", on_click=toggle_history)
+
         if st.button("🧹 Reset history"):
             clear_history_file()
             st.success("History cleared.")
@@ -39,6 +42,8 @@ def show_sidebar():
             display_history()
 
 
+def toggle_history():
+    st.session_state.show_history = not st.session_state.show_history
 
 
 
@@ -115,11 +120,13 @@ if st.button("Send") and user_input:
         response = asyncio.run(ask_cloud_service_question(user_input))
         st.session_state.last_response = response
 
+show_sidebar()
+
 if st.session_state.last_response:
     st.success("AI Response:")
     st.write(st.session_state.last_response)
 
-show_sidebar()
+
 
 
 
