@@ -24,6 +24,9 @@ Install librairies
 ```bash
 pip install -r requirements.txt
 ```
+```bash
+cd streamlit
+```
 Create file to activate API keys
 ```bash
 touch .env
@@ -37,12 +40,11 @@ INFRACOST_API_KEY='YOUR KEY INFRACOST'
 ```bash
 python server_infracost_sse.py
 ```
-### Launch Client to test agent.py
+### Launch Streamlit 
 Open a new terminal to launch Client
 ```bash
-python agent.py
+streamlit run app.py
 ```
-
 ### Interface Streamlit
 
 <img src="Interface_V0_Streamlit.png"/>
