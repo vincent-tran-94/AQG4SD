@@ -1,125 +1,74 @@
-# File server.py
-
+#Server
 import requests
 import os
 from dotenv import load_dotenv
-
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.routing import Route, Mount
 from starlette.responses import Response
-
 from mcp.server.fastmcp import FastMCP
 from mcp.server import Server
 from mcp.server.sse import SseServerTransport
-
-import logging  # Added logging
-from uvicorn.config import LOGGING_CONFIG
-
+import logging
 import json
 from pathlib import Path
+import sys
+from log_color import ColorFormatter
+import argparse
+import logging
 
-NAME_OUTPUT_FILE = "results_output_request_infracost.json"
-OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
-
+logger = logging.getLogger()
 
 load_dotenv()
 
-def setup_logging(
-    log_filename: str = "mcp_server_activity.log",
-    level: int = logging.DEBUG,
-    filemode: str = "w"
-) -> logging.Logger:
-    """
-    Configure and return a logger writing to `log_filename`.
-    Also sets up Uvicorn loggers to write to the same file.
-    """
-    # Configure global logging
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s [%(levelname)s] %(message)s",
-        filename=log_filename,
-        filemode=filemode,
-    )
+NAME_OUTPUT_FILE = "results_output_request_infracost.jsonl"
+OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
 
-    # Create main logger for current module
-    logger = logging.getLogger(__name__)
-    logger.setLevel(level)
+def parse_args():
+    parser = argparse.ArgumentParser(description="Start the Infracost SSE server with log level.")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--debug", action="store_true", help="Enable DEBUG logging")
+    group.add_argument("--info", action="store_true", help="Enable INFO logging (default)")
+    return parser.parse_args()
 
-    # Avoid duplicate handlers
-    if not logger.handlers:
-        file_handler = logging.FileHandler(log_filename, mode='a', encoding='utf-8')
-        file_handler.setLevel(level)
-        formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
-        file_handler.setFormatter(formatter)
-        logger.addHandler(file_handler)
+def configure_terminal_logger():
+    global logger
+    #logger = logging.getLogger()
+    logger.setLevel(logging.INFO) 
+    logger.handlers.clear()
+    console_handler = logging.StreamHandler(sys.stdout)
+    formatter = ColorFormatter('%(asctime)s - %(levelname)s - %(message)s')
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
 
-    # Also configure Uvicorn loggers
-    for name in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
-        uvicorn_logger = logging.getLogger(name)
-        uvicorn_logger.setLevel(level)
-        uvicorn_logger.addHandler(file_handler)
-
-    # Optional: also configure the Uvicorn LOGGING_CONFIG if needed
-    LOGGING_CONFIG["formatters"]["detailed"] = {
-        "format": "%(asctime)s [%(levelname)s] %(message)s",
-        "datefmt": "%Y-%m-%d %H:%M:%S",
-    }
-
-    LOGGING_CONFIG["handlers"]["file"] = {
-        "class": "logging.FileHandler",
-        "formatter": "detailed",
-        "filename": log_filename,
-    }
-
-    LOGGING_CONFIG["loggers"]["uvicorn.access"]["handlers"] = ["default", "file"]
-
-    return logger
-
-logger = setup_logging()
-
-# Create an MCP server instance with an identifier ("Infracost Cloud Pricing")
 server = FastMCP("Infracost Cloud Pricing")
 
 def execute_graphql_in_infracost(graphql_query):
     INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
-    authorization_token=INFRACOST_API_KEY
-
-    headers={"X-Api-Key":authorization_token,
+    headers={"X-Api-Key":INFRACOST_API_KEY,
              "Content-Type": "application/json"}
     
-    logger.info("Envoi de la requête GraphQL vers Infracost API...")
+    logger.info("Sending GraphQL request to Infracost API...")
+    logger.debug(f"GraphQL request content : {graphql_query}")
+    logger.debug(f"Headers used : {headers}")
 
     response = requests.post(
         "https://pricing.api.infracost.io/graphql",
         json={"query": graphql_query},
         headers=headers
     )
-    logger.info(f"Status de réponse: {response.status_code}")
-    logger.info(f"Réponse brute de l’API Infracost : {response.text[:200]}")
+    logger.info(f"Response status: {response.status_code}")
 
     if response.status_code != 200:
-        logger.warning(f"Erreur API {response.status_code}: {response.text}")
+        logger.warning(f"API error {response.status_code}: {response.text}")
     try:
         response_json = response.json() 
         return response_json
     except requests.exceptions.JSONDecodeError as e:
-        logger.info("JSON Decode Error:", e)
+        logger.error(f"JSON decoding error : {e}")
         return {"error": "Response is not JSON", "content": response.text}
 
-    
-
-"""
-Fonction de LECTURE avec les critères de sélection: 
-- Limite de valeur spécifié par l'utilisateur (Default par 3) (Non défini pour l'instant) 
-=> limit_number_products: Optional[int] = None
-- Ordre donné (décroissant, croissant: Plus cher, moins ) (Default ordre croissant)
-
-Il n'est pas recommandé d'imposer une limite de valeur, car, par exemple, si l'on 
-compare deux régions et qu'on spécifie deux valeurs de prix par région, 
-les résultats ne seront retournés que pour une seule région, et non pour les deux
-"""
 def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = True):
     all_products = []
     with open(file_path, "r", encoding="utf-8") as f:
@@ -130,24 +79,23 @@ def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = T
             except json.JSONDecodeError:
                 continue
 
-    produits_tries = sorted(all_products, key=lambda x: x["prix"], reverse=not ascending)
-    ordre = "croissants" if ascending else "décroissants"
-    logger.info(f"Top des meilleurs prix {ordre} : {str(produits_tries[:10])}")
+    produits_tries = sorted(all_products, key=lambda x: x["price"], reverse=not ascending)
+    ordre = "Ascending" if ascending else "Descending"
+    logger.info(f"Best prices {ordre} : {str(produits_tries[:10])}")
+
     return produits_tries
 
-"""
-La fonction batch_execute_graphql ne réalise aucune agrégation finale:
-elle se contente de récupérer uniquement les trois prix les plus bas par requête. 
-Par ailleurs, la limitation des valeurs avant l'exécution des requêtes ne devrait pas être définie via un paramètre. 
-En effet, si l'utilisateur demande un grand nombre de produits avec une plage de mémoire ou de vCPU, 
-cela peut entraîner des erreurs liées à la limite de tokens lors de la transmission de la réponse du serveur vers le client
-"""
 def batch_execute_graphql(graphql_query) -> None:
-    logger.info(f"Appel batch_execute_graphql avec la requête GraphQL : {graphql_query}")
+    
+    logger.info(f"Calling batch_execute_graphql with the GraphQL request : {graphql_query}")
+    logger.debug("Executing the Infracost request...")
 
     prices_and_products_extraits = []
     response = execute_graphql_in_infracost(graphql_query)
-    logger.info(f"Récupération des réponses API terminé")
+    #logger.debug(f"Full API response: {response}") #Only to check full API details/to see the content
+    logger.info(f"API response retrieval complete")
+
+    #print(response) #to see the content
 
     for produit in response["data"]["products"]:
         region = produit.get("region", "")
@@ -156,7 +104,6 @@ def batch_execute_graphql(graphql_query) -> None:
         operating_system = ""
         storage = ""
 
-        # Extraction des attributs
         for attr in produit.get("attributes", []):
             if attr["key"] == "instanceType":
                 instance_type = attr["value"]
@@ -167,7 +114,6 @@ def batch_execute_graphql(graphql_query) -> None:
             elif attr["key"] == "storage":
                 storage = attr["value"]
 
-        # Extraction des prix valides
         for price in produit.get("prices", []):
             try:
                 prix_val = float(price.get("USD", "0"))
@@ -176,7 +122,7 @@ def batch_execute_graphql(graphql_query) -> None:
 
             if prix_val > 0 and price.get("unit") == "Hrs":
                 prices_and_products_extraits.append({
-                    "prix": prix_val,
+                    "price": prix_val,
                     "unit": price.get("unit"),
                     "region": region,
                     "description": price.get("description", ""),
@@ -186,41 +132,41 @@ def batch_execute_graphql(graphql_query) -> None:
                     "storage": storage
                 })
 
-    # Top 5 local
-    lower_price = sorted(prices_and_products_extraits, key=lambda x: x["prix"])
-    best_products = lower_price[:3] #Limitation du nombre de produits extraits par exécution de requête
+    lower_price = sorted(prices_and_products_extraits, key=lambda x: x["price"])
+    best_products = lower_price[:3] 
 
-    # Écriture dans le fichier temporaire de stockage global 
-    seen = set()  # Pour stocker les produits écrits dans cette session
+    seen = set()  
     with open(OUTPUT_FILE, "a", encoding="utf-8") as f:
         for produit in best_products:
             ligne_json = json.dumps(produit)
             if ligne_json not in seen:
                 f.write(ligne_json + "\n")
                 seen.add(ligne_json)
-    logger.info(f"Top 3 produits extraits : {str(best_products[:10])}")
+    logger.info(f"Top products extracted : {str(best_products[:10])}")
 
-# Fonction de nettoyage pour chaque appel d'outil
 def reset_result_file(file_path=NAME_OUTPUT_FILE):
     Path(file_path).write_text("")
-    logger.info("Fichier de résultats réinitialisé.")
+    logger.info("Results file reset.")
 
 @server.tool()
 def process_user_query(all_graphql_queries: list[str], ascending: bool = True):
-    logger.info("Démarrage de l'appel de outil.")
-    reset_result_file()  #Nettoyage des services pour chaque traitement de requête par utilisateur
+    
+    logger.info("Starting user query processing with process_user_query")
 
-    for gql_query in all_graphql_queries: #Exécution de chaque sous requête de combinaison possible
+    reset_result_file()  
+    for gql_query in all_graphql_queries: 
         batch_execute_graphql(gql_query)
 
-    final_results = read_and_get_global_cheapest(ascending=ascending) #Découverte de Services disponibles
-    return final_results #Sélection de Services en fonction de la demande par l'utilisateur
+    logger.debug(f"Complete list of GraphQL sub-queries : {all_graphql_queries}")
+    logger.debug(f"Sort order selected : {'Ascending' if ascending else 'Descending '}")
 
+    final_results = read_and_get_global_cheapest(ascending=ascending) 
+
+    return final_results 
 
 def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlette:
     """Create a Starlette application that can serve the MCP server with SSE."""
     sse = SseServerTransport("/messages/")
-
     async def handle_sse(request: Request):
         async with sse.connect_sse(
             request.scope,
@@ -232,8 +178,7 @@ def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlett
                 write_stream,
                 mcp_server.create_initialization_options(),
             )
-        return Response("SSE connection closed", status_code=200) # Ajout d'une réponse explicite pour éviter l'erreur
-
+        return Response("SSE connection closed", status_code=200) 
 
     return Starlette(
         debug=debug,
@@ -243,17 +188,17 @@ def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlett
         ],
     )
 
+if __name__ == "__main__":    
+    args = parse_args()
+    log_level = logging.DEBUG if args.debug else logging.INFO   
+    configure_terminal_logger()
+    logger = logging.getLogger()
+    logger.setLevel(log_level) 
+    for name in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
+        logging.getLogger(name).setLevel(log_level)
 
-if __name__ == "__main__":
+    logger.info(f"Log level set to {'DEBUG' if log_level == logging.DEBUG else 'INFO'}")
     mcp_server = server._mcp_server
-    # # Create Starlette app with SSE support
     starlette_app = create_starlette_app(mcp_server, debug=True)
-
-    port = 8001
-    logger.info(f"Starting MCP server with SSE transport on port {port}...")
-    logger.info(f"SSE endpoint available at: http://localhost:{port}/sse")
-    uvicorn.run(starlette_app, host="localhost", port=port, log_config=LOGGING_CONFIG, access_log=True)
-
-
-
-
+    logger.info("SSE server starting on http://localhost:8001")
+    uvicorn.run(starlette_app, host="0.0.0.0", port=8001)
