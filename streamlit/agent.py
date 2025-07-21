@@ -11,8 +11,6 @@ from templates_infracost import prompt_template_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
-from langchain.chat_models import init_chat_model
-
 
 all_distinct_memory_instances = [
   '0.5 GiB', '0.613 GiB', '1.0 GiB', '1.7 GiB', '2.0 GiB', '3.75 GiB', '4.0 GiB',
@@ -49,7 +47,7 @@ INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 
-async def ask_cloud_service_question():
+async def ask_cloud_service_question(natural_prompt):
     server_url = "http://localhost:8001/sse"
     
     print(f"Connecting to SSE server at {server_url}...")
@@ -60,7 +58,7 @@ async def ask_cloud_service_question():
         async with ClientSession(*streams) as session:
             # Initialize the connection
             await session.initialize()
-            natural_prompt = input("Enter your query : ")
+            #natural_prompt = input("Enter your query : ")
             print("\n=== Traitement des requêtes en cours ===")
             tools = await load_mcp_tools(session)
             print("Tools chargés :", [tool.name for tool in tools])
@@ -87,8 +85,8 @@ async def ask_cloud_service_question():
 
             #Solution: la version openai:gpt-4o que j'ai déjà utilisé pour ADK marche mieux 
             #et aussi pour la version gpt-4.1
-            agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
-            #agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+            agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
 
 
             try:
@@ -104,25 +102,47 @@ async def ask_cloud_service_question():
 
                 for message in agent_response["messages"]:
                     if isinstance(message, HumanMessage):
+                        user_message = message.content
                         print(f"USER: {message.content}")
+                    elif isinstance(message, ToolMessage):
+                        # ToolMessage contains the output of a tool call
+                        tool_output = message.content
+                        print(f"TOOL OUTPUT (from {message.name}, ID: {message.tool_call_id}): {message.content}")
                     elif isinstance(message, AIMessage):
                         # An AIMessage can contain tool calls OR a final answer OR both
                         if message.tool_calls:
                             print("AGENT (Tool Call):")
                             for tool_call in message.tool_calls:
                                 print(f"  Tool Name: {tool_call['name']}")
+                                list_args_graphql_queries = tool_call['args']['all_graphql_queries']
                                 print(f"  Tool Args: {tool_call['args']}")
                                 print(f"  Tool ID: {tool_call['id']}")
                         if message.content: # This is typically the final answer or an intermediate thought
                             print(f"AGENT (Response/Thought): {message.content}")
-                    elif isinstance(message, ToolMessage):
-                        # ToolMessage contains the output of a tool call
-                        print(f"TOOL OUTPUT (from {message.name}, ID: {message.tool_call_id}): {message.content}")
+                            write_results_text(user_message, list_args_graphql_queries, tool_output)
+                            return message.content
                     else:
                         print("No response from agent.")
 
+                     
             except Exception as e:
                 print(f"Erreur lors de l'appel de l'agent : {e}")
+
+
+
+def write_results_text(message_user: str, args_graph_queries: list[str], tool_output: list[str]):
+    header = "USER MESSAGE | TOOL CALLS | TOOL OUTPUTS"
+    separator = "-" * 100 + "\n"
+    line = f"{message_user} | {args_graph_queries} | {tool_output} \n"
+    file_path = "results_history.txt"
+
+    write_header = not os.path.exists(file_path) or os.path.getsize(file_path) == 0
+
+    with open(file_path, "a", encoding="utf-8") as f:
+        if write_header:
+            f.write(header)
+            f.write(separator)
+        f.write(line)
 
 
 if __name__ == "__main__":
