@@ -1,8 +1,9 @@
-__pycache__
+__pycache__/
 .pytest_cache
-llm_adk_chatgpt/
+llm_adk_chatgpt
 venv/
 venv_streamlit/
+streamlit/__pycache__/
 .env
 mcp_server_activity.log
 results_output_request_infracost.json
