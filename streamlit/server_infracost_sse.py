@@ -22,7 +22,7 @@ logger = logging.getLogger()
 
 load_dotenv()
 
-NAME_OUTPUT_FILE = "results_output_request_infracost.jsonl"
+NAME_OUTPUT_FILE = "results_output_request_infracost.json"
 OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
 
 def parse_args():
