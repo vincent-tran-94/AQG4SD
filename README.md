@@ -49,11 +49,3 @@ streamlit run app.py
 
 <img src="Interface_V0_Streamlit.png"/>
 <p style="text-align:center;"> First version Streamlit</p>
-
-
-
-
-
-
-
-
