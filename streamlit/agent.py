@@ -178,6 +178,7 @@ async def ask_cloud_service_question(natural_prompt):
 
                 except Exception as e:
                     print(f"Error calling agent: {e}")
+                    break
 
 
 if __name__ == "__main__":
