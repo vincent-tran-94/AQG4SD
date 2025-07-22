@@ -49,22 +49,48 @@ INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 
+"""
+🔄 Before: Single agent.ainvoke(...) Call
+You were calling the agent only once, which works only if the agent doesn't need to use any tools.
+Problem: The final response couldn't be determined from tool(AIMessage.content) because the tool usage cycle was never completed.
+
+✅ After: REPL (Read-Eval-Print Loop)
+You now call agent.ainvoke() inside a loop.
+For each response from the agent (AIMessage):
+You add the resulting ToolMessage to the memory history.
+You feed the full updated history back into the agent so it can continue reasoning.
+Result: The agent can now follow a complete reasoning loop:
+think → call a tool → wait for result → continue reasoning → return final answer.
+"""
+
+def write_results_text(message_user: str,name_tool: str, args_graph_queries: list[str],final_response: str):
+    header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
+    line = f"{message_user} | {name_tool} | {args_graph_queries} | {final_response} \n"
+    file_path = "results_history.txt"
+
+    write_header = not os.path.exists(file_path) or os.path.getsize(file_path) == 0
+
+    with open(file_path, "a", encoding="utf-8") as f:
+        if write_header:
+            f.write(header)
+        f.write(line)
+
+
 async def ask_cloud_service_question(natural_prompt):
     server_url = "http://localhost:8001/sse"
-    
     print(f"Connecting to SSE server at {server_url}...")
-    
-    # Create the connection via SSE transport
+
+    # Connexion SSE
     async with sse_client(url=server_url) as streams:
-        # Create the client session with the streams
         async with ClientSession(*streams) as session:
-            # Initialize the connection
             await session.initialize()
-            #natural_prompt = input("Enter your query : ")
             print("\n=== Traitement des requêtes en cours ===")
+
+            # Import all tools 
             tools = await load_mcp_tools(session)
             print("Tools chargés :", [tool.name for tool in tools])
 
+            # Generate prompt template agent
             prompt_agent = PromptTemplate(
                 template=prompt_template_agent,
                 input_variables=[
@@ -81,68 +107,77 @@ async def ask_cloud_service_question(natural_prompt):
                 main_regions_code_instance=main_regions_code_instance 
             )
 
-            #agent = create_react_agent("openai:gpt-4", tools=tools, prompt=prompt_agent)
+            # Create agent
             agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
-            #agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
 
-            try:
-                agent_input = {
-                    "messages": [HumanMessage(content=natural_prompt)],
-                    "database_schema": display_schema,
-                    "all_distinct_memory_instances": all_distinct_memory_instances,
-                    "distinct_vcpu_instances": distinct_vcpu_instances,
-                    "main_regions_code_instance": main_regions_code_instance
-                }
+            # Create conversation history 
+            conversation_history = []
 
-                agent_response = await agent.ainvoke(agent_input)
+            while True:
+                try:
+                    agent_input = {
+                        "messages": HumanMessage(content=natural_prompt),
+                        "database_schema": display_schema,
+                        "all_distinct_memory_instances": all_distinct_memory_instances,
+                        "distinct_vcpu_instances": distinct_vcpu_instances,
+                        "main_regions_code_instance": main_regions_code_instance
+                    }
+                
+                    #1. Thinking
+                    response = await agent.ainvoke(agent_input)
+                    conversation_history.extend(response["messages"])
+                    print("\n=== Thinking ===")
+                    print(conversation_history)
 
-                for message in agent_response["messages"]:
-                    if isinstance(message, HumanMessage):
-                        user_message = message.content
-                        print(f"USER: {message.content}")
-                    elif isinstance(message, ToolMessage):
-                        print(f"TOOL OUTPUT (from {message.name}, ID: {message.tool_call_id}): {message.content}")
-                    elif isinstance(message, AIMessage):
-                        print(message)
-                        # An AIMessage can contain tool calls
-                        if message.tool_calls:
-                            print("AGENT (Tool Call):")
-                            for tool_call in message.tool_calls:
-                                print(tool_call)
-                                tool_name = tool_call['name']
-                                print(f"  Tool Name: {tool_call['name']}")
-                                list_args_graphql_queries = tool_call['args']['all_graphql_queries']
-                                print(f"  Tool Args: {tool_call['args']}")
-                                print(f"  Tool ID: {tool_call['id']}")
-                            
-                            #Write History in Streamlit with tools
-                    
-                        #FinalResponse
-                        if message.content:
-                            final_response = message.content
-                            print(f"AGENT (Response/Thought): {message.content}")
-                            convert_to_json_response = json.dumps(final_response)
-                            write_results_text(user_message,tool_name,list_args_graphql_queries,convert_to_json_response)
-                            return final_response 
-                    else:
-                        print("No response from agent.")
+                    for message in response["messages"]:
+                        if isinstance(message, AIMessage):
+                            if message.tool_calls:
 
-            except Exception as e:
-                print(f"Error calling agent : {e}")
+                                #2. Call a tool 
+                                print("\n=== AGENT Tool Call ===")
+                                tool_messages = []
+                                for tool_call in message.tool_calls:
+                                    tool_name = tool_call["name"]
+                                    tool_args = tool_call["args"]
+                                    tool_call_id = tool_call["id"]
+
+                                    print(f"Call tools name: {tool_name}")
+                                    print(f"Args: {tool_args}")
+
+                                    #Wait for result
+                                    tool_messages.append(ToolMessage(content=tool_args,tool_call_id=tool_call_id))
+
+                                # Feed the full conversation history back to the agent so it can continue reasoning
+                                conversation_history.extend(tool_messages)
+                                print("\n=== Reasoning after call tools ===")
+                                print(conversation_history)
 
 
+                            # Return final answer
+                            elif message.content:
+                                final_response = message.content
+                                print("\n=== AGENT FINAL RESPONSE ===")
+                                print(final_response)
 
-def write_results_text(message_user: str,name_tool: str, args_graph_queries: list[str],final_response: str):
-    header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
-    line = f"{message_user} | {name_tool} | {args_graph_queries} | {final_response} \n"
-    file_path = "results_history.txt"
+                                # Write all results to Streamlit
+                                try:
+                                    convert_to_json_response = json.dumps(final_response)
+                                    write_results_text(
+                                        natural_prompt,
+                                        tool_name,
+                                        tool_args.get("all_graphql_queries", []),
+                                        convert_to_json_response
+                                    )
+                                except Exception as log_err:
+                                    print(f"Error from write_results_text: {log_err}")
 
-    write_header = not os.path.exists(file_path) or os.path.getsize(file_path) == 0
+                                return final_response
 
-    with open(file_path, "a", encoding="utf-8") as f:
-        if write_header:
-            f.write(header)
-        f.write(line)
+                        elif isinstance(message, ToolMessage):
+                            print(f"TOOL OUTPUT (from {message.name}): {message.content}")
+
+                except Exception as e:
+                    print(f"Error calling agent: {e}")
 
 
 if __name__ == "__main__":
