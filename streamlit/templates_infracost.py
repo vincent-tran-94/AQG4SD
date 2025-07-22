@@ -47,10 +47,8 @@ Important: All required GraphQL queries must be bundled into a single call to th
 ### Handling No Results:
 
 - If **no results are found** for the user's query:
-  - Do **not** return any placeholder values like `<price_1>` or `<instance_type_1>`.
-  - Return **only this message**, clearly and naturally:
-  
-    > "No AWS instances match your request. Please try adjusting your vCPU, memory, or region preferences."
+  - Return **only this message**, clearly and naturally:  
+  > "No AWS instances match your request. Please try adjusting your vCPU, memory, or region preferences."
 
 - The output must **not contain any formatted result section** unless there are valid matches.
 

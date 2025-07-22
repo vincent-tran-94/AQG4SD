@@ -12,6 +12,8 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
 
+import json
+
 all_distinct_memory_instances = [
   '0.5 GiB', '0.613 GiB', '1.0 GiB', '1.7 GiB', '2.0 GiB', '3.75 GiB', '4.0 GiB',
   '5.25 GiB', '6.0 GiB', '7.0 GiB', '7.5 GiB', '8.0 GiB', '10.5 GiB', '12.0 GiB',
@@ -80,8 +82,8 @@ async def ask_cloud_service_question(natural_prompt):
             )
 
             #agent = create_react_agent("openai:gpt-4", tools=tools, prompt=prompt_agent)
-            #agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
-            agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
+            agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
 
             try:
                 agent_input = {
@@ -102,7 +104,7 @@ async def ask_cloud_service_question(natural_prompt):
                         print(f"TOOL OUTPUT (from {message.name}, ID: {message.tool_call_id}): {message.content}")
                     elif isinstance(message, AIMessage):
                         print(message)
-                        # An AIMessage can contain tool calls OR a final answer OR both
+                        # An AIMessage can contain tool calls
                         if message.tool_calls:
                             print("AGENT (Tool Call):")
                             for tool_call in message.tool_calls:
@@ -114,12 +116,13 @@ async def ask_cloud_service_question(natural_prompt):
                                 print(f"  Tool ID: {tool_call['id']}")
                             
                             #Write History in Streamlit with tools
-                            write_results_text(user_message,tool_name,list_args_graphql_queries)
                     
                         #FinalResponse
                         if message.content:
                             final_response = message.content
                             print(f"AGENT (Response/Thought): {message.content}")
+                            convert_to_json_response = json.dumps(final_response)
+                            write_results_text(user_message,tool_name,list_args_graphql_queries,convert_to_json_response)
                             return final_response 
                     else:
                         print("No response from agent.")
@@ -129,9 +132,9 @@ async def ask_cloud_service_question(natural_prompt):
 
 
 
-def write_results_text(message_user: str,name_tool: str, args_graph_queries: list[str]):
-    header = "USER MESSAGE | TOOL NAME | TOOL CALLS \n"
-    line = f"{message_user} | {name_tool} | {args_graph_queries} \n"
+def write_results_text(message_user: str,name_tool: str, args_graph_queries: list[str],final_response: str):
+    header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
+    line = f"{message_user} | {name_tool} | {args_graph_queries} | {final_response} \n"
     file_path = "results_history.txt"
 
     write_header = not os.path.exists(file_path) or os.path.getsize(file_path) == 0

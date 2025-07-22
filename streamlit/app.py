@@ -52,12 +52,13 @@ def toggle_history():
 # ========================
 def parse_line(line):
     parts = [p.strip() for p in line.split("|")]
-    if len(parts) < 3:
+    if len(parts) < 4:
         return None
     return {
         "USER MESSAGE": parts[0],
         "TOOL NAME": parts[1],
         "TOOL CALLS": parts[2],
+        "FINAL RESPONSE": parts[3],
     }
 
 def display_history():
@@ -96,13 +97,21 @@ def display_history():
             try:
                 calls_list = ast.literal_eval(data['TOOL CALLS'])
                 for call in calls_list:
-                    st.markdown(f"- `{call}`")
+                    # Affiche avec indentation et format de code
+                    st.code(call, language="graphql")
             except Exception:
                 st.markdown(data.get('TOOL CALLS', 'No calls Tool available'))
 
             # FINAL RESPONSE
             st.markdown("#### Final Response")
-            st.markdown(f"{st.session_state.last_response}")
+            raw_response = data.get("FINAL RESPONSE", "")
+            try:
+                cleaned = ast.literal_eval(raw_response)
+            except Exception:
+                cleaned = raw_response
+
+            # Affichage avec <br> pour simuler les retours à la ligne
+            st.markdown(cleaned)
 
 
 # ========================

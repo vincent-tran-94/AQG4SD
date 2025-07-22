@@ -1,2 +1,0 @@
-{"price": 0.025, "unit": "Hrs", "region": "ap-southeast-1", "description": "Linux/UNIX (Amazon VPC), m3.medium reserved instance applied", "instance_type": "m3.medium", "memory": "3.75 GiB", "os": "Linux", "storage": "1 x 4 SSD"}
-{"price": 0.028, "unit": "Hrs", "region": "ap-southeast-1", "description": "Linux/UNIX (Amazon VPC), m3.medium reserved instance applied", "instance_type": "m3.medium", "memory": "3.75 GiB", "os": "Linux", "storage": "1 x 4 SSD"}
