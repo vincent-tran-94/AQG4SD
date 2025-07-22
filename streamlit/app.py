@@ -119,10 +119,59 @@ def display_history():
 # ========================
 initialize_session()
 
-st.title("Agent IA Cloud Pricing AWS")
-st.markdown("Ask a question about AWS Cloud service pricing.")
+st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
-user_input = st.text_input("Ask question :")
+st.title("🤖 AI Agent - AWS Cloud Pricing")
+
+# User instructions
+st.markdown("Ask anything about **AWS cloud service pricing**.")
+st.markdown("**Example:** _Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM._")
+
+# Result 
+st.markdown("### Result Preview:")
+st.markdown("**Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:**")
+# HTML styling for tighter and clearer layout
+st.markdown(
+    """
+    <style>
+    .card {
+        background-color: #f9f9f9;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 10px 15px;
+        margin-bottom: 15px;
+        font-family: monospace;
+        line-height: 1.4;
+    }
+    .card p {
+        margin: 3px 0;
+    }
+    </style>
+
+    <div class="card">
+        <p><strong>Price/hour:</strong> $0.025</p>
+        <p><strong>Region:</strong> ap-northeast-1</p>
+        <p><strong>Instance type:</strong> m3.medium</p>
+        <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>OS:</strong> Linux</p>
+        <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m3.medium reserved instance applied</p>
+        <p><strong>Storage:</strong> 1 x 4 SSD</p>
+    </div>
+
+    <div class="card">
+        <p><strong>Price/hour:</strong> $0.028</p>
+        <p><strong>Region:</strong> ap-northeast-1</p>
+        <p><strong>Instance type:</strong> m1.medium</p>
+        <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>OS:</strong> Linux</p>
+        <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m1.medium reserved instance applied</p>
+        <p><strong>Storage:</strong> 1 x 410 SSD</p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+user_input = st.text_input("Your question :")
 
 if st.button("Send") and user_input:
     with st.spinner("Processing..."):
