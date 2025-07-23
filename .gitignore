@@ -1,12 +1,21 @@
+# cache
 __pycache__/
+streamlit/__pycache__/
 .pytest_cache
-llm_adk_chatgpt
+
+# virtual environments
 venv/
 venv_streamlit/
-streamlit/__pycache__/
+
+# private data such as API keys
 .env
+streamlit/.env
+
+# logs and history
 mcp_server_activity.log
 results_output_request_infracost.json
+results_history.txt
+
 streamlit/mcp_server_activity.log
 streamlit/results_output_request_infracost.json
-streamlit/resuls_history.txt
+streamlit/results_history.txt
