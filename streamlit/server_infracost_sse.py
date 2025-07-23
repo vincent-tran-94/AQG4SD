@@ -49,7 +49,9 @@ async def set_api_key(request: Request):
     global INFRACOST_API_KEY
     data = await request.json()
     INFRACOST_API_KEY = data.get("api_key")
-    logger.debug(f"GET INFRACOST API KEY: {INFRACOST_API_KEY}")
+    logger.debug(f"API key set successfully: {INFRACOST_API_KEY}")
+    return JSONResponse({"message": "API key set successfully"})
+
 
 def execute_graphql_in_infracost(graphql_query):
     global INFRACOST_API_KEY

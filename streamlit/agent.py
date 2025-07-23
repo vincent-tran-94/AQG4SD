@@ -11,6 +11,7 @@ from templates_infracost import prompt_template_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 import json
 import streamlit as st
@@ -79,7 +80,7 @@ def write_results_text(message_user: str,name_tool: str, args_graph_queries: lis
         f.write(line)
 
 
-async def ask_cloud_service_question(natural_prompt: str):
+async def ask_cloud_service_question(natural_prompt: str,provider: str):
     server_url = "http://localhost:8001/sse"
     print(f"Connecting to SSE server at {server_url}...")
 
@@ -113,8 +114,18 @@ async def ask_cloud_service_question(natural_prompt: str):
                 main_regions_code_instance=main_regions_code_instance 
             )
 
-            # Create agent
-            agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+            if provider == "gpt":
+                print("EXECUTE AGENT GPT")
+                agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+            
+
+            elif provider == "gemini":
+                print("EXECUTE GEMINI EXECUTE")
+                llm = ChatGoogleGenerativeAI(
+                model="gemini-2.0-flash",  # Le nom correct du modèle
+                google_api_key=os.environ["GOOGLE_API_KEY"]
+                )
+                agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
             # Create conversation history 
             conversation_history = []

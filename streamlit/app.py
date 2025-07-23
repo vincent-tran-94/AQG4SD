@@ -4,6 +4,7 @@ import asyncio
 from agent import ask_cloud_service_question
 import os
 import ast
+import requests
 
 FILE_PATH = "results_history.txt"
 
@@ -171,22 +172,26 @@ st.markdown(
 )
 
 st.header("🔐 API Configuration")
+st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
+
+provider = st.radio("Choose AI model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
+provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as paramete
 
 st.text_input("OpenAI API Key", type="password",key="openai_key")
 st.text_input("Gemini API Key", type="password",key="google_key")
 api_key = st.text_input("Infracost API Key", type="password",key="infracost_key")
 
-import requests
-
+st.header("Message")
 user_input = st.text_input("Your question :")
 
 if st.button("Send") and user_input:
-    if st.session_state.openai_key or st.session_state.google_key and st.session_state.infracost_key:
-        response = requests.post("http://localhost:8001/set_api_key", json={"api_key": api_key})
+    if (st.session_state.openai_key or st.session_state.google_key) and (api_key):
+        response = requests.post("http://localhost:8001/set_api_key", json={"api_key": api_key}) #Send INFRACOST API KEY to SERVER SSE
         with st.spinner("Processing..."):
             response = asyncio.run(
                 ask_cloud_service_question(
                     user_input,
+                    provider=provider_choice
                 )
             )
             st.session_state.last_response = response
@@ -195,7 +200,8 @@ if st.button("Send") and user_input:
             #st.success("AI Response:")
             st.write(st.session_state.last_response)
     else:
-        st.error("Please provide all required API keys in the sidebar.")
+        st.write("Please enter at least an OpenAI or Gemini API key, along with the Infracost key.")
+
 
 
 show_sidebar()
