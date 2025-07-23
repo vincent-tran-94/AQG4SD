@@ -13,6 +13,8 @@ from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
 
 import json
+import streamlit as st
+
 
 all_distinct_memory_instances = [
   '0.5 GiB', '0.613 GiB', '1.0 GiB', '1.7 GiB', '2.0 GiB', '3.75 GiB', '4.0 GiB',
@@ -43,25 +45,26 @@ main_regions_code_instance =  ['eu-south-2', 'il-central-1', 'us-west-1', 'us-is
                           'ap-northeast-1', 'ap-east-1', 'ap-south-2', 'us-east-1', 'me-central-1', 
                           'eu-west-1', 'ca-central-1','ap-southeast-4','ap-southeast-5','cn-north-1'] 
 
-load_dotenv()
-OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
-INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
+# load_dotenv()
+# OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
+# INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
+# GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
+# NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 
 """
 🔄 Before: Single agent.ainvoke(...) Call
 You were calling the agent only once, which works only if the agent doesn't need to use any tools.
 Problem: The final response couldn't be determined from tool(AIMessage.content) because the tool usage cycle was never completed.
 
-✅ After: REPL (Read-Eval-Print Loop)
+✅ After: Loop while True
 You now call agent.ainvoke() inside a loop.
 For each response from the agent (AIMessage):
-You add the resulting ToolMessage to the memory history.
+You add the resulting ToolMessage to the conversational history.
 You feed the full updated history back into the agent so it can continue reasoning.
 Result: The agent can now follow a complete reasoning loop:
 think → call a tool → wait for result → continue reasoning → return final answer.
 """
+
 
 def write_results_text(message_user: str,name_tool: str, args_graph_queries: list[str],final_response: str):
     header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
@@ -76,9 +79,12 @@ def write_results_text(message_user: str,name_tool: str, args_graph_queries: lis
         f.write(line)
 
 
-async def ask_cloud_service_question(natural_prompt):
+async def ask_cloud_service_question(natural_prompt: str):
     server_url = "http://localhost:8001/sse"
     print(f"Connecting to SSE server at {server_url}...")
+
+    os.environ["OPENAI_API_KEY"] = st.session_state.get("openai_key", "")
+    os.environ["GOOGLE_API_KEY"] = st.session_state.get("google_key", "")
 
     # Connexion SSE
     async with sse_client(url=server_url) as streams:
@@ -113,7 +119,7 @@ async def ask_cloud_service_question(natural_prompt):
             # Create conversation history 
             conversation_history = []
 
-            while True:
+            while True: #Process more cycles of thinking/action
                 try:
                     agent_input = {
                         "messages": HumanMessage(content=natural_prompt),
@@ -123,7 +129,7 @@ async def ask_cloud_service_question(natural_prompt):
                         "main_regions_code_instance": main_regions_code_instance
                     }
                 
-                    #1. Thinking
+                    #1. Thinking (Analyse prompt + data contextualisation)
                     response = await agent.ainvoke(agent_input)
                     conversation_history.extend(response["messages"])
                     print("\n=== Thinking ===")
@@ -147,7 +153,7 @@ async def ask_cloud_service_question(natural_prompt):
                                     #Wait for result
                                     tool_messages.append(ToolMessage(content=tool_args,tool_call_id=tool_call_id))
 
-                                # Feed the full conversation history back to the agent so it can continue reasoning
+                                # Feed the full conversation history and can continue reasoning after call tool
                                 conversation_history.extend(tool_messages)
                                 print("\n=== Reasoning after call tools ===")
                                 print(conversation_history)
@@ -177,9 +183,8 @@ async def ask_cloud_service_question(natural_prompt):
                             print(f"TOOL OUTPUT (from {message.name}): {message.content}")
 
                 except Exception as e:
-                    print(f"Error calling agent: {e}")
-                    break
-
+                    return f"Error execution Agent: {e}"
+                    
 
 if __name__ == "__main__":
     print("Launching MCP Server via SSE...")

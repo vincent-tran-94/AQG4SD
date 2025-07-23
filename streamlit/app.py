@@ -31,7 +31,6 @@ def clear_history_file():
 # ========================
 def show_sidebar():
     with st.sidebar:
-
         st.button("Show/Hide History", on_click=toggle_history)
 
         if st.button("🧹 Reset history"):
@@ -171,18 +170,35 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+st.header("🔐 API Configuration")
+
+st.text_input("OpenAI API Key", type="password",key="openai_key")
+st.text_input("Gemini API Key", type="password",key="google_key")
+api_key = st.text_input("Infracost API Key", type="password",key="infracost_key")
+
+import requests
+
 user_input = st.text_input("Your question :")
 
 if st.button("Send") and user_input:
-    with st.spinner("Processing..."):
-        response = asyncio.run(ask_cloud_service_question(user_input))
-        st.session_state.last_response = response
+    if st.session_state.openai_key or st.session_state.google_key and st.session_state.infracost_key:
+        response = requests.post("http://localhost:8001/set_api_key", json={"api_key": api_key})
+        with st.spinner("Processing..."):
+            response = asyncio.run(
+                ask_cloud_service_question(
+                    user_input,
+                )
+            )
+            st.session_state.last_response = response
+
+        if st.session_state.last_response:
+            #st.success("AI Response:")
+            st.write(st.session_state.last_response)
+    else:
+        st.error("Please provide all required API keys in the sidebar.")
+
 
 show_sidebar()
-
-if st.session_state.last_response:
-    #st.success("AI Response:")
-    st.write(st.session_state.last_response)
 
 
 

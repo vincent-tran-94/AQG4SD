@@ -1,12 +1,11 @@
 #Server
 import requests
-import os
 from dotenv import load_dotenv
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.routing import Route, Mount
-from starlette.responses import Response
+from starlette.responses import Response, JSONResponse
 from mcp.server.fastmcp import FastMCP
 from mcp.server import Server
 from mcp.server.sse import SseServerTransport
@@ -22,6 +21,7 @@ logger = logging.getLogger()
 
 load_dotenv()
 
+INFRACOST_API_KEY = None
 NAME_OUTPUT_FILE = "results_output_request_infracost.json"
 OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
 
@@ -44,8 +44,15 @@ def configure_terminal_logger():
 
 server = FastMCP("Infracost Cloud Pricing")
 
+# Endpoint to receive and store the INFRACOST API key from STREAMLIT TO SERVER via POST JSON
+async def set_api_key(request: Request):
+    global INFRACOST_API_KEY
+    data = await request.json()
+    INFRACOST_API_KEY = data.get("api_key")
+    logger.debug(f"GET INFRACOST API KEY: {INFRACOST_API_KEY}")
+
 def execute_graphql_in_infracost(graphql_query):
-    INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
+    global INFRACOST_API_KEY
     headers={"X-Api-Key":INFRACOST_API_KEY,
              "Content-Type": "application/json"}
     
@@ -184,6 +191,7 @@ def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlett
         debug=debug,
         routes=[
             Route("/sse", endpoint=handle_sse),
+            Route("/set_api_key", set_api_key, methods=["POST"]),
             Mount("/messages/", app=sse.handle_post_message),
         ],
     )
