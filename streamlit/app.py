@@ -5,6 +5,7 @@ from agent import ask_cloud_service_question
 import os
 import ast
 import requests
+from dotenv import load_dotenv
 
 FILE_PATH = "results_history.txt"
 
@@ -32,6 +33,31 @@ def clear_history_file():
 # ========================
 def show_sidebar():
     with st.sidebar:
+        st.header("🔐 API Configuration")
+        st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
+
+        with st.form("api_keys_form"):
+            
+            #Automatically loading API keys from .env
+            default_openai = os.environ.get("OPENAI_API_KEY","")
+            default_gemini = os.environ.get("GOOGLE_API_KEY","")
+            default_infracost = os.environ.get("INFRACOST_API_KEY", "")
+
+            openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
+            gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
+            infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
+            submitted = st.form_submit_button("Enregistrer")
+
+            if submitted:
+                if openai_key or gemini_key and infracost_key:
+                    st.session_state["OPENAI_API_KEY"] = openai_key
+                    st.session_state["GOOGLE_API_KEY"] = gemini_key
+                    st.session_state["INFRACOST_API_KEY"] = infracost_key
+                    st.success("API keys saved for the session.")
+                else:
+                    st.error("Please make sure all necessary API keys are filled in.")
+
+        st.header(" Responses History")
         st.button("Show/Hide History", on_click=toggle_history)
 
         if st.button("🧹 Reset history"):
@@ -110,14 +136,15 @@ def display_history():
             except Exception:
                 cleaned = raw_response
 
-            # Affichage avec <br> pour simuler les retours à la ligne
             st.markdown(cleaned)
 
 
 # ========================
 # INTERFACE STREAMLIT
 # ========================
+
 initialize_session()
+load_dotenv()  
 
 st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
@@ -170,22 +197,15 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.header("🔐 API Configuration")
-st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
-
-provider = st.radio("Choose AI model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
-provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as paramete
-
-st.text_input("OpenAI API Key", type="password",key="openai_key")
-st.text_input("Gemini API Key", type="password",key="google_key")
-api_key = st.text_input("Infracost API Key", type="password",key="infracost_key")
 
 st.header("Message")
+provider = st.radio("Choose AI model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
+provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as paramete
 user_input = st.text_input("Your question :")
 
 if st.button("Send") and user_input:
-    if (st.session_state.openai_key or st.session_state.google_key) and (api_key):
-        response = requests.post("http://localhost:8001/set_api_key", json={"api_key": api_key}) #Send INFRACOST API KEY to SERVER SSE
+    if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
+        response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
         with st.spinner("Processing..."):
             response = asyncio.run(
                 ask_cloud_service_question(
