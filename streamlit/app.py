@@ -135,7 +135,6 @@ st.markdown(
     """
     <style>
     .card {
-        background-color: #f9f9f9;
         border: 1px solid #ddd;
         border-radius: 8px;
         padding: 10px 15px;
