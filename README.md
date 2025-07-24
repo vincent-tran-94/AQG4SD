@@ -47,8 +47,12 @@ streamlit run app.py
 ```
 ### Interface Streamlit
 
-<img src="Interface_V0_Streamlit.png"/>
-<p style="text-align:center;"> First version Streamlit</p>
+<img src="Interface_part_1_Streamlit.png"/>
+<p style="text-align:center;"> Première aperçu interface Streamlit</p>
+
+<img src="Interface_part_2_Streamlit.png"/>
+<p style="text-align:center;"> Configuration API Key</p>
+
 
 
 

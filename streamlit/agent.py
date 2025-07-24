@@ -1,7 +1,6 @@
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 
-from dotenv import load_dotenv
 import os 
 import asyncio
 
@@ -46,11 +45,6 @@ main_regions_code_instance =  ['eu-south-2', 'il-central-1', 'us-west-1', 'us-is
                           'ap-northeast-1', 'ap-east-1', 'ap-south-2', 'us-east-1', 'me-central-1', 
                           'eu-west-1', 'ca-central-1','ap-southeast-4','ap-southeast-5','cn-north-1'] 
 
-# load_dotenv()
-# OPENAI_API_KEY= os.getenv("OPENAI_API_KEY")
-# INFRACOST_API_KEY = os.getenv("INFRACOST_API_KEY")
-# GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-# NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 
 """
 🔄 Before: Single agent.ainvoke(...) Call
@@ -115,12 +109,12 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
             )
 
             if provider == "gpt":
-                print("EXECUTE AGENT GPT")
+                print("EXECUTE AGENT GPT 4o")
                 agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
             
 
             elif provider == "gemini":
-                print("EXECUTE GEMINI EXECUTE")
+                print("EXECUTE GEMINI 2.0 FLASH")
                 llm = ChatGoogleGenerativeAI(
                 model="gemini-2.0-flash",  # Le nom correct du modèle
                 google_api_key=os.environ["GOOGLE_API_KEY"]
