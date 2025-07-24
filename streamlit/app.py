@@ -37,7 +37,7 @@ def show_sidebar():
         st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
 
         with st.form("api_keys_form"):
-            
+
             #Automatically loading API keys from .env
             default_openai = os.environ.get("OPENAI_API_KEY","")
             default_gemini = os.environ.get("GOOGLE_API_KEY","")
@@ -46,7 +46,7 @@ def show_sidebar():
             openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
             gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
             infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
-            submitted = st.form_submit_button("Enregistrer")
+            submitted = st.form_submit_button("Save Keys")
 
             if submitted:
                 if openai_key or gemini_key and infracost_key:
