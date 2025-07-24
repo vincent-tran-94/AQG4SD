@@ -204,24 +204,23 @@ provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as paramete
 user_input = st.text_input("Your question :")
 
 if st.button("Send") and user_input:
-    if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
-        response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
-        with st.spinner("Processing..."):
-            response = asyncio.run(
-                ask_cloud_service_question(
-                    user_input,
-                    provider=provider_choice
+    try:
+        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
+            response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
+            with st.spinner("Processing..."):
+                response = asyncio.run(
+                    ask_cloud_service_question(
+                        user_input,
+                        provider=provider_choice
+                    )
                 )
-            )
-            st.session_state.last_response = response
+                st.session_state.last_response = response
 
-        if st.session_state.last_response:
-            #st.success("AI Response:")
-            st.write(st.session_state.last_response)
-    else:
-        st.write("Please enter at least an OpenAI or Gemini API key, along with the Infracost key.")
-
-
+            if st.session_state.last_response:
+                #st.success("AI Response:")
+                st.write(st.session_state.last_response)
+    except KeyError:
+        st.write("Please save your session by providing at least one API key either OpenAI or Gemini along with your Infracost API key")
 
 show_sidebar()
 
