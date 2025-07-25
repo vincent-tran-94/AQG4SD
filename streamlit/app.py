@@ -36,27 +36,19 @@ def show_sidebar():
         st.header("🔐 API Configuration")
         st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
 
-        with st.form("api_keys_form"):
+        #Automatically loading API keys from .env
+        default_openai = os.environ.get("OPENAI_API_KEY","")
+        default_gemini = os.environ.get("GOOGLE_API_KEY","")
+        default_infracost = os.environ.get("INFRACOST_API_KEY", "")
 
-            #Automatically loading API keys from .env
-            default_openai = os.environ.get("OPENAI_API_KEY","")
-            default_gemini = os.environ.get("GOOGLE_API_KEY","")
-            default_infracost = os.environ.get("INFRACOST_API_KEY", "")
+        openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
+        gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
+        infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
 
-            openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
-            gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
-            infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
-            submitted = st.form_submit_button("Save Keys")
-
-            if submitted:
-                if openai_key or gemini_key and infracost_key:
-                    st.session_state["OPENAI_API_KEY"] = openai_key
-                    st.session_state["GOOGLE_API_KEY"] = gemini_key
-                    st.session_state["INFRACOST_API_KEY"] = infracost_key
-                    st.success("API keys saved for the session.")
-                else:
-                    st.error("Please make sure all necessary API keys are filled in.")
-
+        st.session_state["OPENAI_API_KEY"] = openai_key
+        st.session_state["GOOGLE_API_KEY"] = gemini_key
+        st.session_state["INFRACOST_API_KEY"] = infracost_key
+                
         st.header(" Responses History")
         st.button("Show/Hide History", on_click=toggle_history)
 
@@ -206,21 +198,29 @@ user_input = st.text_input("Your question :")
 if st.button("Send") and user_input:
     try:
         if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
-            response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
-            with st.spinner("Processing..."):
-                response = asyncio.run(
-                    ask_cloud_service_question(
-                        user_input,
-                        provider=provider_choice
+            if (st.session_state["OPENAI_API_KEY"] and provider_choice == "gpt") or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
+                response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
+                with st.spinner("Processing..."):
+                    response = asyncio.run(
+                        ask_cloud_service_question(
+                            user_input,
+                            provider=provider_choice
+                        )
                     )
-                )
-                st.session_state.last_response = response
+                    st.session_state.last_response = response
 
-            if st.session_state.last_response:
-                #st.success("AI Response:")
-                st.write(st.session_state.last_response)
+                if st.session_state.last_response:
+                    #st.success("AI Response:")
+                    st.write(st.session_state.last_response)
+            else: 
+                #Error choice model with missing api key 
+                st.write("Missing API Key: Please provide an API key for either OpenAI or Gemini with your chosen AI model.")
+        else:
+            #Error Missing api key
+            st.write(f"Missing API key: Please provide at least one API key is required either OpenAI or Gemini as well as your Infracost API key.")
     except KeyError:
-        st.write("Please save your session by providing at least one API key either OpenAI or Gemini along with your Infracost API key")
+        #Error insert api key
+        st.write("An error occurred: Please include an API key for either OpenAI or Gemini, along with your Infracost API key.")
 
 show_sidebar()
 
