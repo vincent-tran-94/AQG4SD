@@ -47,5 +47,17 @@ streamlit run app.py
 ```
 ### Interface Streamlit
 
-<img src="Interface_V0_Streamlit.png"/>
-<p style="text-align:center;"> First version Streamlit</p>
+<img src="Interface_part_1_Streamlit.png"/>
+<p style="text-align:center;"> Première aperçu interface Streamlit + Configuration des clés API</p>
+
+<img src="Interface_part_2_Streamlit.png"/>
+<p style="text-align:center;"> Réponses du message envoyé par le LLM + Historique de réponse </p>
+
+
+
+
+
+
+
+
+

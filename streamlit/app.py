@@ -4,6 +4,8 @@ import asyncio
 from agent import ask_cloud_service_question
 import os
 import ast
+import requests
+from dotenv import load_dotenv
 
 FILE_PATH = "results_history.txt"
 
@@ -31,7 +33,23 @@ def clear_history_file():
 # ========================
 def show_sidebar():
     with st.sidebar:
+        st.header("🔐 API Configuration")
+        st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
 
+        #Automatically loading API keys from .env
+        default_openai = os.environ.get("OPENAI_API_KEY","")
+        default_gemini = os.environ.get("GOOGLE_API_KEY","")
+        default_infracost = os.environ.get("INFRACOST_API_KEY", "")
+
+        openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
+        gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
+        infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
+
+        st.session_state["OPENAI_API_KEY"] = openai_key
+        st.session_state["GOOGLE_API_KEY"] = gemini_key
+        st.session_state["INFRACOST_API_KEY"] = infracost_key
+                
+        st.header(" Responses History")
         st.button("Show/Hide History", on_click=toggle_history)
 
         if st.button("🧹 Reset history"):
@@ -110,30 +128,99 @@ def display_history():
             except Exception:
                 cleaned = raw_response
 
-            # Affichage avec <br> pour simuler les retours à la ligne
             st.markdown(cleaned)
 
 
 # ========================
 # INTERFACE STREAMLIT
 # ========================
+
 initialize_session()
+load_dotenv()  
 
-st.title("Agent IA Cloud Pricing AWS")
-st.markdown("Ask a question about AWS Cloud service pricing.")
+st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
-user_input = st.text_input("Ask question :")
+st.title("🤖 AI Agent - AWS Cloud Pricing")
+
+# User instructions
+st.markdown("Ask anything about **AWS cloud service pricing**.")
+# Result 
+st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
+st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
+# HTML styling for tighter and clearer layout
+st.markdown(
+    """
+    <style>
+    .card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 10px 15px;
+        margin-bottom: 15px;
+        font-family: monospace;
+        line-height: 1.4;
+    }
+    .card p {
+        margin: 3px 0;
+    }
+    </style>
+
+    <div class="card">
+        <p><strong>Price/hour:</strong> $0.025</p>
+        <p><strong>Region:</strong> ap-northeast-1</p>
+        <p><strong>Instance type:</strong> m3.medium</p>
+        <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>OS:</strong> Linux</p>
+        <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m3.medium reserved instance applied</p>
+        <p><strong>Storage:</strong> 1 x 4 SSD</p>
+    </div>
+
+    <div class="card">
+        <p><strong>Price/hour:</strong> $0.028</p>
+        <p><strong>Region:</strong> ap-northeast-1</p>
+        <p><strong>Instance type:</strong> m1.medium</p>
+        <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>OS:</strong> Linux</p>
+        <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m1.medium reserved instance applied</p>
+        <p><strong>Storage:</strong> 1 x 410 SSD</p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+st.header("Message")
+provider = st.radio("Choose AI model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
+provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as paramete
+user_input = st.text_input("Your question :")
 
 if st.button("Send") and user_input:
-    with st.spinner("Processing..."):
-        response = asyncio.run(ask_cloud_service_question(user_input))
-        st.session_state.last_response = response
+    try:
+        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
+            if (st.session_state["OPENAI_API_KEY"] and provider_choice == "gpt") or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
+                response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
+                with st.spinner("Processing..."):
+                    response = asyncio.run(
+                        ask_cloud_service_question(
+                            user_input,
+                            provider=provider_choice
+                        )
+                    )
+                    st.session_state.last_response = response
+
+                if st.session_state.last_response:
+                    #st.success("AI Response:")
+                    st.write(st.session_state.last_response)
+            else: 
+                #Error choice model with missing api key 
+                st.write("Missing API Key: Please provide an API key for either OpenAI or Gemini with your chosen AI model.")
+        else:
+            #Error Missing api key
+            st.write(f"Missing API key: Please provide at least one API key is required either OpenAI or Gemini as well as your Infracost API key.")
+    except KeyError:
+        #Error insert api key
+        st.write("An error occurred: Please include an API key for either OpenAI or Gemini, along with your Infracost API key.")
 
 show_sidebar()
-
-if st.session_state.last_response:
-    #st.success("AI Response:")
-    st.write(st.session_state.last_response)
 
 
 
