@@ -144,11 +144,9 @@ st.title("🤖 AI Agent - AWS Cloud Pricing")
 
 # User instructions
 st.markdown("Ask anything about **AWS cloud service pricing**.")
-st.markdown("**Example:** _Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM._")
-
 # Result 
-st.markdown("### Result Preview:")
-st.markdown("**Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:**")
+st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
+st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
 # HTML styling for tighter and clearer layout
 st.markdown(
     """
