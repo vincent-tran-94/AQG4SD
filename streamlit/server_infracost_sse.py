@@ -17,6 +17,9 @@ from log_color import ColorFormatter
 import argparse
 import logging
 
+from typing import List, Dict
+from itertools import product
+
 logger = logging.getLogger()
 
 load_dotenv()
@@ -157,12 +160,60 @@ def reset_result_file(file_path=NAME_OUTPUT_FILE):
     Path(file_path).write_text("")
     logger.info("Results file reset.")
 
+
 @server.tool()
+def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[str, List[str]], ascending: bool = True):
+    """
+    Generates all GraphQL queries from a list of templates and combinations of parameters (Cartesian product),
+    then calls the process_user_query tool to execute them.
+
+    :param graphql_templates: List of GraphQL templates with variables in the form $var.
+    :param param_values: Dictionary of parameters with their corresponding lists of values.
+    :param ascending: Boolean indicating whether to execute queries in ascending order.
+    :return: Results returned by process_user_query.
+    """
+    #reset_result_file() 
+    max_combinations = 60  # Safety limit to avoid too many executions
+    logger.info("Starting query generation from templates and parameters...")
+
+    keys = list(param_values.keys())
+    combinations = list(product(*param_values.values()))
+
+    logger.info(f"{len(combinations)} combinaisons générées à partir des paramètres.")
+
+    # Global limit on all generated combinations (across all templates)
+    total_limit = min(max_combinations, len(combinations) * len(graphql_templates))
+    combination_count = 0
+
+    all_queries = []
+
+    for template in graphql_templates:
+        for values in combinations:
+            if combination_count >= total_limit:
+                break
+
+            query_instance = template
+            param_dict = dict(zip(keys, values))
+
+            for key, val in param_dict.items():
+                query_instance = query_instance.replace(f"${key}", f"{val}")
+
+            all_queries.append(query_instance)
+            combination_count += 1
+
+        if combination_count >= total_limit:
+            logger.info(f"Limited to {total_limit} generated queries.")
+            break
+    
+    logger.info(f"{len(all_queries)} queries ready to be processed.")
+    results = process_user_query(all_graphql_queries=all_queries, ascending=ascending)
+    return results
+
+#@server.tool()
 def process_user_query(all_graphql_queries: list[str], ascending: bool = True):
     
     logger.info("Starting user query processing with process_user_query")
 
-    reset_result_file()  
     for gql_query in all_graphql_queries: 
         batch_execute_graphql(gql_query)
 
