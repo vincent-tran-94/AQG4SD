@@ -49,10 +49,10 @@ def show_sidebar():
         st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
                 
-        st.header(" Responses History")
-        st.button("Show/Hide History", on_click=toggle_history)
+        st.header(" Responses History only tools")
+        st.button("Show/Hide History Tools", on_click=toggle_history)
 
-        if st.button("🧹 Reset history"):
+        if st.button("🧹 Reset history Tools"):
             clear_history_file()
             st.success("History cleared.")
 
@@ -69,15 +69,16 @@ def toggle_history():
 # GESTION DE L’HISTORIQUE
 # ========================
 def parse_line(line):
-    parts = [p.strip() for p in line.split("|")]
-    if len(parts) < 4:
+    try:
+        parts = line.strip().split(" | ")
+        return {
+            "USER MESSAGE": parts[0],
+            "TOOL NAME": parts[1],
+            "TOOL CALLS": parts[2],
+            "FINAL RESPONSE": parts[3],
+        }
+    except Exception:
         return None
-    return {
-        "USER MESSAGE": parts[0],
-        "TOOL NAME": parts[1],
-        "TOOL CALLS": parts[2],
-        "FINAL RESPONSE": parts[3],
-    }
 
 def display_history():
     st.subheader("🕓 History of results with tools")
@@ -103,33 +104,32 @@ def display_history():
 
         with st.expander(f"🔍 Prompt with tool n°{i + 1}", expanded=False):
             # USER MESSAGE
-            st.markdown("#### Message User")
-            st.markdown(f"{data.get('USER MESSAGE', '')}")
+            st.markdown("#### 🧾 Message User")
+            st.markdown(data.get('USER MESSAGE', ''))
 
-            # USER MESSAGE
-            st.markdown("#### Tool Name")
-            st.markdown(f"{data.get('TOOL NAME', '')}")
+            # TOOL NAME
+            st.markdown("#### 🛠️ Tool Name")
+            st.markdown(data.get('TOOL NAME', ''))
 
             # TOOL CALLS
-            st.markdown("#### Results from GraphQL Call Tools")
-            try:
-                calls_list = ast.literal_eval(data['TOOL CALLS'])
-                for call in calls_list:
-                    # Affiche avec indentation et format de code
-                    st.code(call, language="graphql")
-            except Exception:
-                st.markdown(data.get('TOOL CALLS', 'No calls Tool available'))
-
+            st.markdown("#### 📡 Tools Calls")
+            st.markdown("**Parameter 1: Template Graphql**  \n**Parameter 2: Parameters for GraphQL**")
+            calls_list = ast.literal_eval(data['TOOL CALLS'])
+            for idx, call in enumerate(calls_list):
+                st.text_area(f"Parameter {idx+1}", value=call, height=150, key=f"Argument_{i}_{idx}")
+        
             # FINAL RESPONSE
-            st.markdown("#### Final Response")
+            st.markdown("#### ✅ Final Response")
             raw_response = data.get("FINAL RESPONSE", "")
             try:
                 cleaned = ast.literal_eval(raw_response)
+                # Afficher comme texte formaté
+                final_display = str(cleaned)
             except Exception:
-                cleaned = raw_response
+                final_display = raw_response
 
-            st.markdown(cleaned)
-
+            # Affichage dans un bloc scrollable
+            st.text_area("Final Response", value=final_display, height=300, disabled=False)
 
 # ========================
 # INTERFACE STREAMLIT
