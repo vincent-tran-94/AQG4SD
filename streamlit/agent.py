@@ -6,14 +6,17 @@ import asyncio
 
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langgraph.prebuilt import create_react_agent
-from templates_infracost import prompt_template_agent
+from templates_infracost import prompt_template_agent, prompt_template_agent_with_cartesien
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
+from server_infracost_sse import reset_result_file
 
 import json
 import streamlit as st
+
+from typing import List, Dict
 
 
 all_distinct_memory_instances = [
@@ -61,9 +64,9 @@ think → call a tool → wait for result → continue reasoning → return fina
 """
 
 
-def write_results_text(message_user: str,name_tool: str, args_graph_queries: list[str],final_response: str):
+def write_results_text(message_user: str,name_tool: str, args_graph_queries: List[str], args_parameters: Dict[str, List[str]] ,final_response: str):
     header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
-    line = f"{message_user} | {name_tool} | {args_graph_queries} | {final_response} \n"
+    line = f"{message_user} | {name_tool} | {args_graph_queries},{args_parameters} | {final_response} \n"
     file_path = "results_history.txt"
 
     write_header = not os.path.exists(file_path) or os.path.getsize(file_path) == 0
@@ -93,7 +96,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
 
             # Generate prompt template agent
             prompt_agent = PromptTemplate(
-                template=prompt_template_agent,
+                template=prompt_template_agent_with_cartesien,
                 input_variables=[
                     "database_schema",
                     "all_distinct_memory_instances",
@@ -114,9 +117,10 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
             
 
             elif provider == "gemini":
-                print("EXECUTE GEMINI 2.0 FLASH")
+                print("EXECUTE GEMINI 2.5 FLASH")
                 llm = ChatGoogleGenerativeAI(
-                model="gemini-2.0-flash",  # Le nom correct du modèle
+                model="gemini-2.5-flash",  # Correct model Gemini for new call tool
+                #model="gemini-2.0-flash"
                 google_api_key=os.environ["GOOGLE_API_KEY"]
                 )
                 agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
@@ -124,7 +128,12 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
             # Create conversation history 
             conversation_history = []
 
-            while True: #Process more cycles of thinking/action
+            #Reset results file providing API Infracost
+            reset_result_file() 
+
+            #Abort after one tool call
+            first_tool_call_done = False
+            while not first_tool_call_done: 
                 try:
                     agent_input = {
                         "messages": HumanMessage(content=natural_prompt),
@@ -163,6 +172,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                 print("\n=== Reasoning after call tools ===")
                                 print(conversation_history)
 
+                                first_tool_call_done = True
 
                             # Return final answer
                             elif message.content:
@@ -170,18 +180,20 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                 print("\n=== AGENT FINAL RESPONSE ===")
                                 print(final_response)
 
-                                # Write all results to Streamlit
+                                #Ecriture de l'historique
                                 try:
                                     convert_to_json_response = json.dumps(final_response)
                                     write_results_text(
                                         natural_prompt,
                                         tool_name,
-                                        tool_args.get("all_graphql_queries", []),
+                                        json.dumps(tool_args["graphql_templates"]),
+                                        tool_args["param_values"],
                                         convert_to_json_response
                                     )
-                                except Exception as log_err:
-                                    print(f"Error from write_results_text: {log_err}")
+                                except Exception:
+                                    pass
 
+                                # Write all results to Streamlit
                                 return final_response
 
                         elif isinstance(message, ToolMessage):
