@@ -169,6 +169,7 @@ st.markdown(
         <p><strong>Region:</strong> ap-northeast-1</p>
         <p><strong>Instance type:</strong> m3.medium</p>
         <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>vcpu:</strong> 1</p>
         <p><strong>OS:</strong> Linux</p>
         <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m3.medium reserved instance applied</p>
         <p><strong>Storage:</strong> 1 x 4 SSD</p>
@@ -179,6 +180,7 @@ st.markdown(
         <p><strong>Region:</strong> ap-northeast-1</p>
         <p><strong>Instance type:</strong> m1.medium</p>
         <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>vcpu:</strong> 1</p>
         <p><strong>OS:</strong> Linux</p>
         <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m1.medium reserved instance applied</p>
         <p><strong>Storage:</strong> 1 x 410 SSD</p>

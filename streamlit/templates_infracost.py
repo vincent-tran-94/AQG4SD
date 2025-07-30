@@ -194,6 +194,7 @@ If matching instances are found, display each like this:
 **Region**  
 **Instance type**  
 **Memory**  
+**Vcpu**
 **Operating system**  
 **Description** (if available)  
 **Storage** (if available)

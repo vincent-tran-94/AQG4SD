@@ -115,12 +115,15 @@ def batch_execute_graphql(graphql_query) -> None:
         memory = ""
         operating_system = ""
         storage = ""
+        vcpu = ""
 
         for attr in produit.get("attributes", []):
             if attr["key"] == "instanceType":
                 instance_type = attr["value"]
             elif attr["key"] == "memory":
                 memory = attr["value"]
+            elif attr["key"] == "vcpu":
+                vcpu = attr["value"]
             elif attr["key"] == "operatingSystem":
                 operating_system = attr["value"]
             elif attr["key"] == "storage":
@@ -140,6 +143,7 @@ def batch_execute_graphql(graphql_query) -> None:
                     "description": price.get("description", ""),
                     "instance_type": instance_type,
                     "memory": memory,
+                    "vcpu":vcpu,
                     "os": operating_system,
                     "storage": storage
                 })
@@ -179,7 +183,7 @@ def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[
     keys = list(param_values.keys())
     combinations = list(product(*param_values.values()))
 
-    logger.info(f"{len(combinations)} combinaisons générées à partir des paramètres.")
+    logger.info(f"{len(combinations)} combinations generated from the parameters.")
 
     # Global limit on all generated combinations (across all templates)
     total_limit = min(max_combinations, len(combinations) * len(graphql_templates))
