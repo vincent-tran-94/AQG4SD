@@ -41,9 +41,9 @@ def show_sidebar():
         default_gemini = os.environ.get("GOOGLE_API_KEY","")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
 
-        openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
-        gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
-        infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
+        openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password",key="openai_key")
+        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password",key="google_key")
+        infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
