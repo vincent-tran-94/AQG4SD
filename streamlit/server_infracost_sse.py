@@ -63,26 +63,21 @@ async def execute_graphql_in_infracost_async(graphql_query: str):
     headers={"X-Api-Key":INFRACOST_API_KEY,
              "Content-Type": "application/json"}
     
+    url = "https://pricing.api.infracost.io/graphql"
+    
     logger.info("Sending async GraphQL request to Infracost API...")
     logger.debug(f"GraphQL request content : {graphql_query}")
     logger.debug(f"Headers used : {headers}")
 
     async with aiohttp.ClientSession() as session:
-        async with session.post(
-            "https://pricing.api.infracost.io/graphql",
-            json={"query": graphql_query},
-            headers=headers
-        ) as resp:
+        async with session.post(url, json={"query": graphql_query}, headers=headers) as resp:
             status = resp.status
+            content_type = resp.headers.get("Content-Type", "")
             text = await resp.text()
-            logger.info(f"Response status: {status}")
-            if status != 200:
-                logger.warning(f"API error {status}: {text}")
-            try:
-                return await resp.json()
-            except Exception as e:
-                logger.error(f"JSON decoding error: {e}")
-                return {"error": "Response is not JSON", "content": text}
+            if status != 200 or "application/json" not in content_type:
+                logger.warning(f"API error {status}: {text[:200]}")  # tronquer si HTML long
+                return {"error": f"Bad response {status}", "content": text}
+            return await resp.json()
 
 def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = True):
     all_products = []
@@ -209,11 +204,16 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
     results = await process_user_query_async(all_graphql_queries=all_queries, ascending=ascending)
     return results
 
+sem = asyncio.Semaphore(10)  # max 10 requêtes simultanées
+async def limited_batch_execute(query):
+    async with sem:
+        return await batch_execute_graphql_async(query)
+
 #@server.tool()
 async def process_user_query_async(all_graphql_queries: list[str], ascending: bool = True):
     
     logger.info("Starting user query processing with process_user_query")
-    tasks = [batch_execute_graphql_async(q) for q in all_graphql_queries]
+    tasks = [limited_batch_execute(q) for q in all_graphql_queries]
     await asyncio.gather(*tasks)  #Runs all queries in parallel
 
     logger.debug(f"Complete list of GraphQL sub-queries : {all_graphql_queries}")
