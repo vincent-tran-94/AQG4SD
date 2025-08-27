@@ -1,5 +1,4 @@
 #Server
-import requests
 from dotenv import load_dotenv
 import uvicorn
 from starlette.applications import Starlette
@@ -19,6 +18,9 @@ import logging
 
 from typing import List, Dict
 from itertools import product
+
+import aiohttp
+import asyncio
 
 logger = logging.getLogger()
 
@@ -56,30 +58,31 @@ async def set_api_key(request: Request):
     return JSONResponse({"message": "API key set successfully"})
 
 
-def execute_graphql_in_infracost(graphql_query):
+async def execute_graphql_in_infracost_async(graphql_query: str):
     global INFRACOST_API_KEY
     headers={"X-Api-Key":INFRACOST_API_KEY,
              "Content-Type": "application/json"}
     
-    logger.info("Sending GraphQL request to Infracost API...")
+    logger.info("Sending async GraphQL request to Infracost API...")
     logger.debug(f"GraphQL request content : {graphql_query}")
     logger.debug(f"Headers used : {headers}")
 
-    response = requests.post(
-        "https://pricing.api.infracost.io/graphql",
-        json={"query": graphql_query},
-        headers=headers
-    )
-    logger.info(f"Response status: {response.status_code}")
-
-    if response.status_code != 200:
-        logger.warning(f"API error {response.status_code}: {response.text}")
-    try:
-        response_json = response.json() 
-        return response_json
-    except requests.exceptions.JSONDecodeError as e:
-        logger.error(f"JSON decoding error : {e}")
-        return {"error": "Response is not JSON", "content": response.text}
+    async with aiohttp.ClientSession() as session:
+        async with session.post(
+            "https://pricing.api.infracost.io/graphql",
+            json={"query": graphql_query},
+            headers=headers
+        ) as resp:
+            status = resp.status
+            text = await resp.text()
+            logger.info(f"Response status: {status}")
+            if status != 200:
+                logger.warning(f"API error {status}: {text}")
+            try:
+                return await resp.json()
+            except Exception as e:
+                logger.error(f"JSON decoding error: {e}")
+                return {"error": "Response is not JSON", "content": text}
 
 def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = True):
     all_products = []
@@ -97,13 +100,13 @@ def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = T
 
     return produits_tries
 
-def batch_execute_graphql(graphql_query) -> None:
+async def batch_execute_graphql_async(graphql_query) -> None:
     
     logger.info(f"Calling batch_execute_graphql with the GraphQL request : {graphql_query}")
     logger.debug("Executing the Infracost request...")
 
+    response = await execute_graphql_in_infracost_async(graphql_query)
     prices_and_products_extraits = []
-    response = execute_graphql_in_infracost(graphql_query)
     #logger.debug(f"Full API response: {response}") #Only to check full API details/to see the content
     logger.info(f"API response retrieval complete")
 
@@ -166,7 +169,7 @@ def reset_result_file(file_path=NAME_OUTPUT_FILE):
 
 
 @server.tool()
-def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[str, List[str]], ascending: bool = True):
+async def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[str, List[str]], ascending: bool = True):
     """
     Generates all GraphQL queries from a list of templates and combinations of parameters (Cartesian product),
     then calls the process_user_query tool to execute them.
@@ -176,8 +179,6 @@ def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[
     :param ascending: Boolean indicating whether to execute queries in ascending order.
     :return: Results returned by process_user_query.
     """
-    #reset_result_file() 
-    max_combinations = 60  # Safety limit to avoid too many executions
     logger.info("Starting query generation from templates and parameters...")
 
     keys = list(param_values.keys())
@@ -186,15 +187,12 @@ def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[
     logger.info(f"{len(combinations)} combinations generated from the parameters.")
 
     # Global limit on all generated combinations (across all templates)
-    total_limit = min(max_combinations, len(combinations) * len(graphql_templates))
     combination_count = 0
-
     all_queries = []
 
     for template in graphql_templates:
         for values in combinations:
-            if combination_count >= total_limit:
-                break
+        
 
             query_instance = template
             param_dict = dict(zip(keys, values))
@@ -205,21 +203,18 @@ def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[
             all_queries.append(query_instance)
             combination_count += 1
 
-        if combination_count >= total_limit:
-            logger.info(f"Limited to {total_limit} generated queries.")
-            break
+       
     
     logger.info(f"{len(all_queries)} queries ready to be processed.")
-    results = process_user_query(all_graphql_queries=all_queries, ascending=ascending)
+    results = await process_user_query_async(all_graphql_queries=all_queries, ascending=ascending)
     return results
 
 #@server.tool()
-def process_user_query(all_graphql_queries: list[str], ascending: bool = True):
+async def process_user_query_async(all_graphql_queries: list[str], ascending: bool = True):
     
     logger.info("Starting user query processing with process_user_query")
-
-    for gql_query in all_graphql_queries: 
-        batch_execute_graphql(gql_query)
+    tasks = [batch_execute_graphql_async(q) for q in all_graphql_queries]
+    await asyncio.gather(*tasks)  #Runs all queries in parallel
 
     logger.debug(f"Complete list of GraphQL sub-queries : {all_graphql_queries}")
     logger.debug(f"Sort order selected : {'Ascending' if ascending else 'Descending '}")
