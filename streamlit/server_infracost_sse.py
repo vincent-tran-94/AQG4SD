@@ -181,7 +181,6 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
 
     logger.info(f"{len(combinations)} combinations generated from the parameters.")
 
-    # Global limit on all generated combinations (across all templates)
     combination_count = 0
     all_queries = []
 
