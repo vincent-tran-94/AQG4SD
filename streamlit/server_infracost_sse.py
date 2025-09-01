@@ -208,7 +208,7 @@ async def limited_batch_execute(query):
     async with sem:
         return await batch_execute_graphql_async(query)
 
-#@server.tool()
+@server.tool()
 async def process_user_query_async(all_graphql_queries: list[str], ascending: bool = True):
     
     logger.info("Starting user query processing with process_user_query")

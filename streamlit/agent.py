@@ -72,6 +72,18 @@ def write_results_text(message_user: str,name_tool: str, args_graph_queries: Lis
             f.write(header)
         f.write(line)
 
+def write_results_text_2(message_user: str,name_tool: str, args_graph_queries: List[str],final_response: str):
+    header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
+    line = f"{message_user} | {name_tool} | {args_graph_queries}| {final_response} \n"
+    file_path = "results_history.txt"
+
+    write_header = not os.path.exists(file_path) or os.path.getsize(file_path) == 0
+
+    with open(file_path, "a", encoding="utf-8") as f:
+        if write_header:
+            f.write(header)
+        f.write(line)
+
 
 async def ask_cloud_service_question(natural_prompt: str,provider: str):
     server_url = "http://localhost:8001/sse"
@@ -175,17 +187,27 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                 final_response = message.content
                                 print("\n=== AGENT FINAL RESPONSE ===")
                                 print(final_response)
+                                convert_to_json_response = json.dumps(final_response)
 
-                                #Ecriture de l'historique
+                                #Write history
                                 try:
-                                    convert_to_json_response = json.dumps(final_response)
-                                    write_results_text(
-                                        natural_prompt,
-                                        tool_name,
-                                        json.dumps(tool_args["graphql_templates"]),
-                                        tool_args["param_values"],
-                                        convert_to_json_response
-                                    )
+                                    #If user specify a range memory or vcpu
+                                    if tool_name == "generate_cartesian_queries":
+                                        write_results_text(
+                                            natural_prompt,
+                                            tool_name,
+                                            json.dumps(tool_args["graphql_templates"]),
+                                            tool_args["param_values"],
+                                            convert_to_json_response
+                                        )
+                                    #If user not specify a range memory or vcpu
+                                    elif tool_name == "process_user_query_async":
+                                        write_results_text_2(
+                                            natural_prompt,
+                                            tool_name,
+                                            json.dumps(tool_args["all_graphql_queries"]),
+                                            convert_to_json_response
+                                        )
                                 except Exception:
                                     pass
 

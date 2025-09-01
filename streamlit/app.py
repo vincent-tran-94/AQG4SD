@@ -68,9 +68,15 @@ def toggle_history():
 # ========================
 # GESTION DE L’HISTORIQUE
 # ========================
+import re
+
 def parse_line(line):
     try:
-        parts = line.strip().split(" | ")
+        # On coupe sur le 1er, 2e et 3e pipe en tolérant 0..n espaces autour,
+        # et on laisse tout le reste (y compris d'éventuels '|') dans la 4e colonne.
+        parts = re.split(r'\s*\|\s*', line.rstrip("\n"), maxsplit=3)
+        if len(parts) < 4:
+            return None
         return {
             "USER MESSAGE": parts[0],
             "TOOL NAME": parts[1],
@@ -108,16 +114,41 @@ def display_history():
             st.markdown(data.get('USER MESSAGE', ''))
 
             # TOOL NAME
+            tool_name = data.get('TOOL NAME', '')
             st.markdown("#### 🛠️ Tool Name")
-            st.markdown(data.get('TOOL NAME', ''))
+            st.markdown(tool_name)
 
             # TOOL CALLS
             st.markdown("#### 📡 Tools Calls")
-            st.markdown("**Parameter 1: Template Graphql**  \n**Parameter 2: Parameters for GraphQL**")
-            calls_list = ast.literal_eval(data['TOOL CALLS'])
-            for idx, call in enumerate(calls_list):
-                st.text_area(f"Parameter {idx+1}", value=call, height=150, key=f"Argument_{i}_{idx}")
-        
+            raw_calls = data.get("TOOL CALLS", "")
+            parsed_calls = raw_calls
+
+            try:
+                # 1) A Single list (process_user_query_async)
+                if raw_calls.strip().startswith("[") and raw_calls.strip().endswith("]"):
+                    parsed_calls = ast.literal_eval(raw_calls)
+                # 2) List + dict (generate_cartesian_queries)
+                elif re.search(r'\]\s*,\s*\{', raw_calls):
+                    left, right = re.split(r'\]\s*,\s*', raw_calls, maxsplit=1)
+                    queries = ast.literal_eval(left + "]")
+                    params = ast.literal_eval(right)
+                    parsed_calls = [queries, params]
+                else:
+                    parsed_calls = ast.literal_eval(raw_calls)
+            except Exception:
+                parsed_calls = raw_calls
+
+            if tool_name == "process_user_query_async":
+                if isinstance(parsed_calls, list):
+                    st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
+
+            elif tool_name == "generate_cartesian_queries":
+                st.markdown("**Parameter 1: Template Graphql**  \n**Parameter 2: Parameters for GraphQL**")
+                if isinstance(parsed_calls, list) and len(parsed_calls) == 2:
+                    queries, params = parsed_calls
+                    st.text_area("GraphQL Query", value=str(queries), height=180, key=f"query_{i}")
+                    st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
+    
             # FINAL RESPONSE
             st.markdown("#### ✅ Final Response")
             raw_response = data.get("FINAL RESPONSE", "")
