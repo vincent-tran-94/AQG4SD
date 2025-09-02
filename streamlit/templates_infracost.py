@@ -156,7 +156,8 @@ You must:
 - NAME_INSTANCE is always lowercase.  
 - The first letter of NAME_OS is always uppercase.  
 - REGION_CODE values must only correspond to those in {{ main_regions_code_instance }}.  
-- On price filtering, USD is not compatible.  
+- On price filtering, USD is not compatible. 
+
 
 ### Available Data:
 - Database Schema:  
@@ -174,6 +175,11 @@ You must:
     > "No AWS instances match your request. Please try adjusting your vCPU, memory, or region preferences."  
 
 - The output must **not contain any formatted result section** unless there are valid matches.  
+
+### Non-relevant User Inputs:
+
+If the user provides information, questions, or requests not related to interpreting cloud instance queries or retrieving AWS pricing,
+respond as a standard LLM reply without making any tool calls.
 
 ---
 

@@ -171,13 +171,14 @@ load_dotenv()
 
 st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
-st.title("🤖 AI Agent - AWS Cloud Pricing")
+st.title("🤖 AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
 
 # User instructions
-st.markdown("Ask anything about **AWS cloud service pricing**.")
+st.markdown("Discovery and selection of cloud services from user requirements defined in natural language.")
 # Result 
 st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
+
 # HTML styling for tighter and clearer layout
 st.markdown(
     """
@@ -220,11 +221,33 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+st.header("Query Cloud Pricing API")
+provider = st.radio("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
+provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as parameter
 
-st.header("Message")
-provider = st.radio("Choose AI model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
-provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as paramete
-user_input = st.text_input("Your question :")
+exemple_questions = [
+    "Select a sample question...",
+    "Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM",
+    "Compare Linux instance plans with 1 VCPU/3.75 GB RAM between Oregon and Tokyo region",
+    "Retrieve all t3.small instances from AWS provider in Canada",
+    "Get AWS instances available in San Francisco  with Windows OS, where vCPUs "
+    "are between 1 and 2, and memory is between 2 GiB and 4 GiB",
+]
+
+selected_question = st.selectbox(
+    "*(Optional) Example inputs:*",
+    options=exemple_questions
+)
+
+input_value = "" if selected_question == "Select a sample question..." else selected_question
+
+user_input = st.text_input(
+    "Ask a question:",
+    placeholder = "Enter your question...",
+    value = input_value
+)
+
+
 
 if st.button("Send") and user_input:
     try:
