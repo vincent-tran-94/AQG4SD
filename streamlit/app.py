@@ -40,14 +40,18 @@ def show_sidebar():
         default_openai = os.environ.get("OPENAI_API_KEY","")
         default_gemini = os.environ.get("GOOGLE_API_KEY","")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
+        default_langsmith = os.environ.get("LANGCHAIN_API_KEY", "")
+
 
         openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
         gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
         infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
+        langsmith_key = st.text_input("Clé API Langsmith", value=default_langsmith, type="password",key="langsmith_key")
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
+        st.session_state["LANGCHAIN_API_KEY"] = langsmith_key
                 
         st.header(" Responses History only tools")
         st.button("Show/Hide History Tools", on_click=toggle_history)
@@ -160,7 +164,8 @@ def display_history():
                 final_display = raw_response
 
             # Affichage dans un bloc scrollable
-            st.text_area("Final Response", value=final_display, height=300, disabled=False)
+            st.text_area("Final Response", value=final_display, height=300, disabled=False, key=f"final_response_{i}")
+
 
 # ========================
 # INTERFACE STREAMLIT

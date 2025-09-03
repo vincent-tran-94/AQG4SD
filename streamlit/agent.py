@@ -12,7 +12,7 @@ from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from server_infracost_sse import reset_result_file
-# from langchain_core.tracers.context import tracing_v2_enabled
+from langchain_core.tracers.context import tracing_v2_enabled
 
 import json
 import streamlit as st
@@ -100,143 +100,143 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
 
     os.environ["OPENAI_API_KEY"] = st.session_state.get("openai_key", "")
     os.environ["GOOGLE_API_KEY"] = st.session_state.get("google_key", "")
+    os.environ["LANGCHAIN_API_KEY"] = st.session_state.get("langsmith_key", "")
 
-    # project_name = "my-infracost-evaluation"
-    # with tracing_v2_enabled(project_name): 
+    project_name = "my-infracost-evaluation"
+    with tracing_v2_enabled(project_name): 
+        # Connexion SSE
+        async with sse_client(url=server_url) as streams:
+            async with ClientSession(*streams) as session:
+                await session.initialize()
+                print("\n=== Traitement des requêtes en cours ===")
 
-    # Connexion SSE
-    async with sse_client(url=server_url) as streams:
-        async with ClientSession(*streams) as session:
-            await session.initialize()
-            print("\n=== Traitement des requêtes en cours ===")
+                # Import all tools 
+                tools = await load_mcp_tools(session)
+                print("Tools chargés :", [tool.name for tool in tools])
 
-            # Import all tools 
-            tools = await load_mcp_tools(session)
-            print("Tools chargés :", [tool.name for tool in tools])
-
-            # Generate prompt template agent
-            prompt_agent = PromptTemplate(
-                template=prompt_template_agent,
-                input_variables=[
-                    "database_schema",
-                    "azure_memory_list",
-                    "azure_vcpu_list",
-                    "azure_region_list",
-                    "aws_memory_list",
-                    "aws_vcpu_list",
-                    "aws_region_list",
-                ],
-                template_format="jinja2"
-            ).format(
-                database_schema=display_schema,
-                azure_memory_list=all_distinct_memory_instances, #For Azure
-                azure_vcpu_list=distinct_vcpu_instances,
-                azure_region_list=main_regions_code_instance,
-                aws_memory_list=aws_all_distinct_memory_instances, #For Aws
-                aws_vcpu_list=aws_distinct_vcpu_instances,
-                aws_region_list=aws_main_regions_code_instance,
-            )
-
-            if provider == "gpt":
-                print("EXECUTE AGENT GPT 4o")
-                agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
-            
-
-            elif provider == "gemini":
-                print("EXECUTE GEMINI 2.5 FLASH")
-                llm = ChatGoogleGenerativeAI(
-                model="gemini-2.5-flash",  # Correct model Gemini for new call tool
-                #model="gemini-2.0-flash"
-                google_api_key=os.environ["GOOGLE_API_KEY"]
+                # Generate prompt template agent
+                prompt_agent = PromptTemplate(
+                    template=prompt_template_agent,
+                    input_variables=[
+                        "database_schema",
+                        "azure_memory_list",
+                        "azure_vcpu_list",
+                        "azure_region_list",
+                        "aws_memory_list",
+                        "aws_vcpu_list",
+                        "aws_region_list",
+                    ],
+                    template_format="jinja2"
+                ).format(
+                    database_schema=display_schema,
+                    azure_memory_list=all_distinct_memory_instances, #For Azure
+                    azure_vcpu_list=distinct_vcpu_instances,
+                    azure_region_list=main_regions_code_instance,
+                    aws_memory_list=aws_all_distinct_memory_instances, #For Aws
+                    aws_vcpu_list=aws_distinct_vcpu_instances,
+                    aws_region_list=aws_main_regions_code_instance,
                 )
-                agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
-            # Create conversation history 
-            conversation_history = []
-
-            #Reset results file providing API Infracost
-            reset_result_file() 
-
-            #Abort after one tool call
-            first_tool_call_done = False
-            while not first_tool_call_done: 
-                try:
-                    agent_input = {
-                        "messages": HumanMessage(content=natural_prompt),
-                        "database_schema": display_schema,
-                        "all_distinct_memory_instances": all_distinct_memory_instances,
-                        "distinct_vcpu_instances": distinct_vcpu_instances,
-                        "main_regions_code_instance": main_regions_code_instance
-                    }
+                if provider == "gpt":
+                    print("EXECUTE AGENT GPT 4o")
+                    agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
                 
-                    #1. Thinking (Analyse prompt + data contextualisation)
-                    response = await agent.ainvoke(agent_input)
-                    conversation_history.extend(response["messages"])
-                    print("\n=== Thinking ===")
-                    print(conversation_history)
 
-                    for message in response["messages"]:
-                        if isinstance(message, AIMessage):
-                            if message.tool_calls:
+                elif provider == "gemini":
+                    print("EXECUTE GEMINI 2.5 FLASH")
+                    llm = ChatGoogleGenerativeAI(
+                    model="gemini-2.5-flash",  # Correct model Gemini for new call tool
+                    #model="gemini-2.0-flash"
+                    google_api_key=os.environ["GOOGLE_API_KEY"]
+                    )
+                    agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
-                                #2. Call a tool 
-                                print("\n=== AGENT Tool Call ===")
-                                tool_messages = []
-                                for tool_call in message.tool_calls:
-                                    tool_name = tool_call["name"]
-                                    tool_args = tool_call["args"]
-                                    tool_call_id = tool_call["id"]
+                # Create conversation history 
+                conversation_history = []
 
-                                    print(f"Call tools name: {tool_name}")
-                                    print(f"Args: {tool_args}")
+                #Reset results file providing API Infracost
+                reset_result_file() 
 
-                                    #Wait for result
-                                    tool_messages.append(ToolMessage(content=tool_args,tool_call_id=tool_call_id))
+                #Abort after one tool call
+                first_tool_call_done = False
+                while not first_tool_call_done: 
+                    try:
+                        agent_input = {
+                            "messages": HumanMessage(content=natural_prompt),
+                            "database_schema": display_schema,
+                            "all_distinct_memory_instances": all_distinct_memory_instances,
+                            "distinct_vcpu_instances": distinct_vcpu_instances,
+                            "main_regions_code_instance": main_regions_code_instance
+                        }
+                    
+                        #1. Thinking (Analyse prompt + data contextualisation)
+                        response = await agent.ainvoke(agent_input)
+                        conversation_history.extend(response["messages"])
+                        print("\n=== Thinking ===")
+                        print(conversation_history)
 
-                                # Feed the full conversation history and can continue reasoning after call tool
-                                conversation_history.extend(tool_messages)
-                                print("\n=== Reasoning after call tools ===")
-                                print(conversation_history)
+                        for message in response["messages"]:
+                            if isinstance(message, AIMessage):
+                                if message.tool_calls:
 
-                                first_tool_call_done = True
+                                    #2. Call a tool 
+                                    print("\n=== AGENT Tool Call ===")
+                                    tool_messages = []
+                                    for tool_call in message.tool_calls:
+                                        tool_name = tool_call["name"]
+                                        tool_args = tool_call["args"]
+                                        tool_call_id = tool_call["id"]
 
-                            # Return final answer
-                            elif message.content:
-                                final_response = message.content
-                                print("\n=== AGENT FINAL RESPONSE ===")
-                                print(final_response)
-                                convert_to_json_response = json.dumps(final_response)
+                                        print(f"Call tools name: {tool_name}")
+                                        print(f"Args: {tool_args}")
 
-                                #Write history
-                                try:
-                                    #If user specify a range memory or vcpu
-                                    if tool_name == "generate_cartesian_queries":
-                                        write_results_text_generate_cartesian_queries(
-                                            natural_prompt,
-                                            tool_name,
-                                            json.dumps(tool_args["graphql_templates"]),
-                                            tool_args["param_values"],
-                                            convert_to_json_response
-                                        )
-                                    #If user not specify a range memory or vcpu
-                                    elif tool_name == "process_user_query_async":
-                                        write_results_text_process_user_query_async(
-                                            natural_prompt,
-                                            tool_name,
-                                            json.dumps(tool_args["all_graphql_queries"]),
-                                            convert_to_json_response
-                                        )
-                                except Exception:
-                                    pass
+                                        #Wait for result
+                                        tool_messages.append(ToolMessage(content=tool_args,tool_call_id=tool_call_id))
 
-                                # Write all results to Streamlit
-                                return final_response
+                                    # Feed the full conversation history and can continue reasoning after call tool
+                                    conversation_history.extend(tool_messages)
+                                    print("\n=== Reasoning after call tools ===")
+                                    print(conversation_history)
 
-                        elif isinstance(message, ToolMessage):
-                            print(f"TOOL OUTPUT (from {message.name}): {message.content}")
+                                    first_tool_call_done = True
 
-                except Exception as e:
-                    return f"Error execution Agent: {e}"
+                                # Return final answer
+                                elif message.content:
+                                    final_response = message.content
+                                    print("\n=== AGENT FINAL RESPONSE ===")
+                                    print(final_response)
+                                    convert_to_json_response = json.dumps(final_response)
+
+                                    #Write history
+                                    try:
+                                        #If user specify a range memory or vcpu
+                                        if tool_name == "generate_cartesian_queries":
+                                            write_results_text_generate_cartesian_queries(
+                                                natural_prompt,
+                                                tool_name,
+                                                json.dumps(tool_args["graphql_templates"]),
+                                                tool_args["param_values"],
+                                                convert_to_json_response
+                                            )
+                                        #If user not specify a range memory or vcpu
+                                        elif tool_name == "process_user_query_async":
+                                            write_results_text_process_user_query_async(
+                                                natural_prompt,
+                                                tool_name,
+                                                json.dumps(tool_args["all_graphql_queries"]),
+                                                convert_to_json_response
+                                            )
+                                    except Exception:
+                                        pass
+
+                                    # Write all results to Streamlit
+                                    return final_response
+
+                            elif isinstance(message, ToolMessage):
+                                print(f"TOOL OUTPUT (from {message.name}): {message.content}")
+
+                    except Exception as e:
+                        return f"Error execution Agent: {e}"
                     
 
 if __name__ == "__main__":

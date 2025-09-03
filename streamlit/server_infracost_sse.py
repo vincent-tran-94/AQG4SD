@@ -96,67 +96,64 @@ def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = T
     return produits_tries
 
 async def batch_execute_graphql_async(graphql_query) -> None:
-    
     logger.info(f"Calling batch_execute_graphql with the GraphQL request : {graphql_query}")
     logger.debug("Executing the Infracost request...")
-
     response = await execute_graphql_in_infracost_async(graphql_query)
-    prices_and_products_extraits = []
-    #logger.debug(f"Full API response: {response}") #Only to check full API details/to see the content
-    logger.info(f"API response retrieval complete")
+    if "error" in response:
+        logger.error(f"Error executing GraphQL query: {response['error']}")
+        return
 
-    #print(response) #to see the content
-
-    for produit in response["data"]["products"]:
+    logger.info("API response retrieval complete")
+    products_by_cloud = {
+        "aws": [],
+        "azure": [],
+        "unknown": []
+    }
+    for produit in response.get("data", {}).get("products", []):
+        cloud = produit.get("vendorName", "unknown").lower()
         region = produit.get("region", "")
-        instance_type = ""
-        memory = ""
-        operating_system = ""
-        storage = ""
-        vcpu = ""
-
-        for attr in produit.get("attributes", []):
-            if attr["key"] == "instanceType":
-                instance_type = attr["value"]
-            elif attr["key"] == "memory":
-                memory = attr["value"]
-            elif attr["key"] == "vcpu":
-                vcpu = attr["value"]
-            elif attr["key"] == "operatingSystem":
-                operating_system = attr["value"]
-            elif attr["key"] == "storage":
-                storage = attr["value"]
-
+        attributes = {attr["key"]: attr["value"] for attr in produit.get("attributes", [])}
+        if cloud == "aws":
+            memory = attributes.get("memory", "")
+            vcpus = attributes.get("vcpu", "")
+        elif cloud == "azure":
+            memory = attributes.get("memoryInGB", "")
+            vcpus = attributes.get("vCpusAvailable", "")
+        else:
+            memory = attributes.get("memory", "") or attributes.get("memoryInGB", "")
+            vcpus = attributes.get("vcpu", "") or attributes.get("vCpusAvailable", "")
         for price in produit.get("prices", []):
             try:
                 prix_val = float(price.get("USD", "0"))
+                if prix_val <= 0:
+                    continue
             except ValueError:
                 continue
+            item = {
+                "price": prix_val,
+                "unit": price.get("unit"),
+                "region": region,
+                "memory": memory,
+                "vcpu": vcpus,
+                "description": price.get("description", ""),
+                "cloud": cloud
+            }
+            products_by_cloud.get(cloud, products_by_cloud["unknown"]).append(item)
 
-            if prix_val > 0 and price.get("unit") == "Hrs":
-                prices_and_products_extraits.append({
-                    "price": prix_val,
-                    "unit": price.get("unit"),
-                    "region": region,
-                    "description": price.get("description", ""),
-                    "instance_type": instance_type,
-                    "memory": memory,
-                    "vcpu":vcpu,
-                    "os": operating_system,
-                    "storage": storage
-                })
-
-    lower_price = sorted(prices_and_products_extraits, key=lambda x: x["price"])
-    best_products = lower_price[:3] 
-
-    seen = set()  
+    #Write and concat each results in JSON file
     with open(OUTPUT_FILE, "a", encoding="utf-8") as f:
-        for produit in best_products:
-            ligne_json = json.dumps(produit)
-            if ligne_json not in seen:
-                f.write(ligne_json + "\n")
-                seen.add(ligne_json)
-    logger.info(f"Top products extracted : {str(best_products[:10])}")
+        for cloud, produits in products_by_cloud.items():
+            if not produits:
+                logger.info(f"No products found for {cloud.upper()}")
+                continue
+            produits_tries = sorted(produits, key=lambda x: x["price"])[:3]
+            logger.info(f"Top {len(produits_tries)} products for {cloud.upper()}:")
+            for p in produits_tries:
+                logger.info(p)
+                f.write(json.dumps(p) + "\n")
+    total_saved = sum(len(p) for p in products_by_cloud.values())
+    logger.info(f"Total products extracted across all clouds: {total_saved}")
+    
 
 def reset_result_file(file_path=NAME_OUTPUT_FILE):
     Path(file_path).write_text("")
