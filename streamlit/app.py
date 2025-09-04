@@ -120,8 +120,8 @@ def display_history():
             st.markdown("#### 🛠️ Tool Name")
             st.markdown(tool_name)
 
-            # TOOL CALLS
-            st.markdown("#### 📡 Tool Call(s)")
+            # TOOL PARAMETERS
+            st.markdown("#### 📡 Tool Parameter(s)")
             raw_calls = data.get("TOOL CALLS", "")
             parsed_calls = raw_calls
 
@@ -141,6 +141,7 @@ def display_history():
                 parsed_calls = raw_calls
 
             if tool_name == "process_user_query_async":
+                st.markdown("**Parameter 1: GraphQL Query**")
                 if isinstance(parsed_calls, list):
                     st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
 
@@ -148,7 +149,7 @@ def display_history():
                 st.markdown("**Parameter 1: GraphQL Template**  \n**Parameter 2: Parameters**")
                 if isinstance(parsed_calls, list) and len(parsed_calls) == 2:
                     queries, params = parsed_calls
-                    st.text_area("GraphQL Query", value=str(queries), height=180, key=f"query_{i}")
+                    st.text_area("GraphQL Template", value=str(queries), height=180, key=f"query_{i}")
                     st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
     
             # FINAL RESPONSE
