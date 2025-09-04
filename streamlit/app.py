@@ -34,29 +34,29 @@ def clear_history_file():
 def show_sidebar():
     with st.sidebar:
         st.header("🔐 API Configuration")
-        st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
+        st.markdown("**Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.**")
 
         #Automatically loading API keys from .env
-        default_openai = os.environ.get("OPENAI_API_KEY","")
-        default_gemini = os.environ.get("GOOGLE_API_KEY","")
+        default_openai = os.environ.get("OPENAI_API_KEY", "")
+        default_gemini = os.environ.get("GOOGLE_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
         default_langsmith = os.environ.get("LANGCHAIN_API_KEY", "")
 
 
-        openai_key = st.text_input("Clé API OpenAI", value=default_openai, type="password",key="openai_key")
-        gemini_key = st.text_input("Clé API Gemini", value=default_gemini, type="password",key="google_key")
-        infracost_key = st.text_input("Clé API Infracost", value=default_infracost, type="password")
-        langsmith_key = st.text_input("Clé API Langsmith", value=default_langsmith, type="password",key="langsmith_key")
+        openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
+        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="google_key")
+        infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
+        langsmith_key = st.text_input("LangSmith API Key", value=default_langsmith, type="password", key="langsmith_key")
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
         st.session_state["LANGCHAIN_API_KEY"] = langsmith_key
                 
-        st.header(" Responses History only tools")
-        st.button("Show/Hide History Tools", on_click=toggle_history)
+        st.header("Tool Call and Response History")
+        st.button("📝 Show/Hide tool history", on_click=toggle_history)
 
-        if st.button("🧹 Reset history Tools"):
+        if st.button("🧹 Reset tool history"):
             clear_history_file()
             st.success("History cleared.")
 
@@ -66,8 +66,6 @@ def show_sidebar():
 
 def toggle_history():
     st.session_state.show_history = not st.session_state.show_history
-
-
 
 # ========================
 # GESTION DE L’HISTORIQUE
@@ -91,7 +89,7 @@ def parse_line(line):
         return None
 
 def display_history():
-    st.subheader("🕓 History of results with tools")
+    st.subheader("🕓 History of tool results")
 
     if not os.path.exists(FILE_PATH):
         st.info("No history available.")
@@ -104,7 +102,7 @@ def display_history():
         lines = lines[1:]
 
     if not lines:
-        st.info("No history available.")
+        st.info("No history.")
         return
 
     for i, line in enumerate(lines):
@@ -112,9 +110,9 @@ def display_history():
         if not data:
             continue
 
-        with st.expander(f"🔍 Prompt with tool n°{i + 1}", expanded=False):
+        with st.expander(f"🔍 Query n°{i + 1}", expanded=False):
             # USER MESSAGE
-            st.markdown("#### 🧾 Message User")
+            st.markdown("#### 🧾 User Message")
             st.markdown(data.get('USER MESSAGE', ''))
 
             # TOOL NAME
@@ -123,7 +121,7 @@ def display_history():
             st.markdown(tool_name)
 
             # TOOL CALLS
-            st.markdown("#### 📡 Tools Calls")
+            st.markdown("#### 📡 Tool Call(s)")
             raw_calls = data.get("TOOL CALLS", "")
             parsed_calls = raw_calls
 
@@ -147,7 +145,7 @@ def display_history():
                     st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
 
             elif tool_name == "generate_cartesian_queries":
-                st.markdown("**Parameter 1: Template Graphql**  \n**Parameter 2: Parameters for GraphQL**")
+                st.markdown("**Parameter 1: GraphQL Template**  \n**Parameter 2: Parameters**")
                 if isinstance(parsed_calls, list) and len(parsed_calls) == 2:
                     queries, params = parsed_calls
                     st.text_area("GraphQL Query", value=str(queries), height=180, key=f"query_{i}")
@@ -164,7 +162,7 @@ def display_history():
                 final_display = raw_response
 
             # Affichage dans un bloc scrollable
-            st.text_area("Final Response", value=final_display, height=300, disabled=False, key=f"final_response_{i}")
+            st.text_area("Final response", value=final_display, height=300, disabled=False, key=f"final_response_{i}")
 
 
 # ========================
@@ -179,7 +177,7 @@ st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 st.title("🤖 AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
 
 # User instructions
-st.markdown("Discovery and selection of cloud services from user requirements defined in natural language.")
+st.subheader("Discovery and selection of cloud services from user requirements defined in natural language.")
 # Result 
 st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
