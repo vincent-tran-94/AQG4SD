@@ -77,7 +77,7 @@ query {
       vendorName: "aws",
       region: "REGION_CODE",
       attributeFilters: [
-        { key: "operatingSystem", value: "Linux" },
+        { key: "operatingSystem", value: "NAME_OS" },
         { key: "vcpu", value: "$vcpu" },
         { key: "memory", value: "$memory" }
       ]
@@ -101,15 +101,45 @@ query {
 }
 ````
 
+**Example AWS GraphQL with purchase option:**
+query {
+  products(
+    filter: {
+      vendorName: "aws",
+      region: "REGION_CODE",
+      attributeFilters: [
+        { key: "operatingSystem", value: "NAME_OS" },
+        { key: "vcpu", value: "$vcpu" },
+        { key: "memory", value: "$memory" }
+      ]
+    }
+  ) {
+    vendorName
+    service
+    productFamily
+    region
+    attributes { key, value }
+    prices(filter: {purchaseOption: "$purchase_option_filter"}) {
+      USD
+      unit
+      description
+      purchaseOption
+      termPurchaseOption
+      termLength
+      termOfferingClass
+    }
+  }
+}
+
 ### Azure
 
-* `vendorName: "azure"`
-* Attribute keys: `"vCpusAvailable"`, `"memoryInGB"` (\$memory must be a number only, no unit)
-* Allowed values:
+- `vendorName: "azure"`
+- Attribute keys: `"vCpusAvailable"`, `"memoryInGB"` (\$memory must be a number only, no unit)
+- Allowed values:
 
-  * CPU: {{ azure_vcpu_list }}
-  * Memory: {{ azure_memory_list }}
-  * Regions: {{ azure_region_list }}
+  - CPU: {{ azure_vcpu_list }}
+  - Memory: {{ azure_memory_list }}
+  - Regions: {{ azure_region_list }}
 
 **Example Azure GraphQL:**
 
@@ -143,14 +173,41 @@ query {
 }
 ```
 
+**Example Azure GraphQL with purchase option:**
+query {
+  products(
+    filter: {
+      vendorName: "azure",
+      region: "REGION_CODE",
+      attributeFilters: [
+        { key: "vCpusAvailable", value: "$vcpu" },
+        { key: "memoryInGB", value: "$memory" }  # Here, $memory = number only, no unit
+      ]
+    }
+  ) {
+    vendorName
+    service
+    productFamily
+    region
+    attributes { key value }
+    prices(filter: {purchaseOption: $purchase_option_filter}) {
+      USD
+      unit
+      description
+      purchaseOption
+      termPurchaseOption
+      termLength
+      termOfferingClass
+    }
+  }
+}
+
 ---
 
 ## Handling Results
 
 * **No results found**:
-
 > "No AWS, Azure instances match your request. Please specify at least your vCPU, memory, and region."
-
 * **Results found**: Display each instance like this:
 
 ```
@@ -162,9 +219,10 @@ Memory
 vCPU
 Operating system
 Description (if available)
+purchaseOption (if available)
+termLength (if available)
 Storage (if available)
 ```
-
 ---
 
 ## Non-relevant User Inputs

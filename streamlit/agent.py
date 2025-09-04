@@ -153,6 +153,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
 
                 # Create conversation history 
                 conversation_history = []
+                all_tool_calls = []  
 
                 #Reset results file providing API Infracost
                 reset_result_file() 
@@ -190,6 +191,8 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                         print(f"Call tools name: {tool_name}")
                                         print(f"Args: {tool_args}")
 
+                                        all_tool_calls.append(tool_args)
+
                                         #Wait for result
                                         tool_messages.append(ToolMessage(content=tool_args,tool_call_id=tool_call_id))
 
@@ -209,21 +212,34 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
 
                                     #Write history
                                     try:
-                                        #If user specify a range memory or vcpu
-                                        if tool_name == "generate_cartesian_queries":
+                                        if all_tool_calls and tool_name == "generate_cartesian_queries":
+                                            # Fusionner tous les graphql_templates et param_values
+                                            merged_templates = []
+                                            merged_params = {}
+
+                                            for call in all_tool_calls:
+                                                merged_templates.extend(call.get("graphql_templates", []))
+
+                                                for key, values in call.get("param_values", {}).items():
+                                                    merged_params.setdefault(key, []).extend(values)
+
                                             write_results_text_generate_cartesian_queries(
                                                 natural_prompt,
                                                 tool_name,
-                                                json.dumps(tool_args["graphql_templates"]),
-                                                tool_args["param_values"],
+                                                merged_templates,
+                                                merged_params,
                                                 convert_to_json_response
                                             )
                                         #If user not specify a range memory or vcpu
-                                        elif tool_name == "process_user_query_async":
+                                        elif all_tool_calls and tool_name == "process_user_query_async":
+                                            merged_queries = []
+                                            for call in all_tool_calls:
+                                                merged_queries.extend(call.get("all_graphql_queries", []))
+
                                             write_results_text_process_user_query_async(
                                                 natural_prompt,
                                                 tool_name,
-                                                json.dumps(tool_args["all_graphql_queries"]),
+                                                merged_queries,
                                                 convert_to_json_response
                                             )
                                     except Exception:
@@ -236,7 +252,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                 print(f"TOOL OUTPUT (from {message.name}): {message.content}")
 
                     except Exception as e:
-                        return f"Error execution Agent: {e}"
+                        print("Error execution Agent: {e}")
                     
 
 if __name__ == "__main__":

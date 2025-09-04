@@ -129,6 +129,8 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                     continue
             except ValueError:
                 continue
+            po = price.get("purchaseOption", "")
+            termlength = price.get("termLength", "")
             item = {
                 "price": prix_val,
                 "unit": price.get("unit"),
@@ -136,6 +138,8 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                 "memory": memory,
                 "vcpu": vcpus,
                 "description": price.get("description", ""),
+                "purchaseOption": po,
+                "termLength":termlength,
                 "cloud": cloud
             }
             products_by_cloud.get(cloud, products_by_cloud["unknown"]).append(item)
