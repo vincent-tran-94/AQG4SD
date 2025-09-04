@@ -134,7 +134,7 @@ query {
 ### Azure
 
 - `vendorName: "azure"`
-- Attribute keys: `"vCpusAvailable"`, `"memoryInGB"` (\$memory must be a number only, no unit)
+- Attribute keys: `"vCpusAvailable"`, `"memoryInGB"` ($memory must be a number only, no unit)
 - Allowed values:
 
   - CPU: {{ azure_vcpu_list }}
