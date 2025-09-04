@@ -1,5 +1,4 @@
 #Server
-import requests
 from dotenv import load_dotenv
 import uvicorn
 from starlette.applications import Starlette
@@ -16,6 +15,12 @@ import sys
 from log_color import ColorFormatter
 import argparse
 import logging
+
+from typing import List, Dict
+from itertools import product
+
+import aiohttp
+import asyncio
 
 logger = logging.getLogger()
 
@@ -53,30 +58,26 @@ async def set_api_key(request: Request):
     return JSONResponse({"message": "API key set successfully"})
 
 
-def execute_graphql_in_infracost(graphql_query):
+async def execute_graphql_in_infracost_async(graphql_query: str):
     global INFRACOST_API_KEY
     headers={"X-Api-Key":INFRACOST_API_KEY,
              "Content-Type": "application/json"}
     
-    logger.info("Sending GraphQL request to Infracost API...")
+    url = "https://pricing.api.infracost.io/graphql"
+    
+    logger.info("Sending async GraphQL request to Infracost API...")
     logger.debug(f"GraphQL request content : {graphql_query}")
     logger.debug(f"Headers used : {headers}")
 
-    response = requests.post(
-        "https://pricing.api.infracost.io/graphql",
-        json={"query": graphql_query},
-        headers=headers
-    )
-    logger.info(f"Response status: {response.status_code}")
-
-    if response.status_code != 200:
-        logger.warning(f"API error {response.status_code}: {response.text}")
-    try:
-        response_json = response.json() 
-        return response_json
-    except requests.exceptions.JSONDecodeError as e:
-        logger.error(f"JSON decoding error : {e}")
-        return {"error": "Response is not JSON", "content": response.text}
+    async with aiohttp.ClientSession() as session:
+        async with session.post(url, json={"query": graphql_query}, headers=headers) as resp:
+            status = resp.status
+            content_type = resp.headers.get("Content-Type", "")
+            text = await resp.text()
+            if status != 200 or "application/json" not in content_type:
+                logger.warning(f"API error {status}: {text[:200]}")  # tronquer si HTML long
+                return {"error": f"Bad response {status}", "content": text}
+            return await resp.json()
 
 def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = True):
     all_products = []
@@ -94,77 +95,126 @@ def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = T
 
     return produits_tries
 
-def batch_execute_graphql(graphql_query) -> None:
-    
+async def batch_execute_graphql_async(graphql_query) -> None:
     logger.info(f"Calling batch_execute_graphql with the GraphQL request : {graphql_query}")
     logger.debug("Executing the Infracost request...")
+    response = await execute_graphql_in_infracost_async(graphql_query)
+    if "error" in response:
+        logger.error(f"Error executing GraphQL query: {response['error']}")
+        return
 
-    prices_and_products_extraits = []
-    response = execute_graphql_in_infracost(graphql_query)
-    #logger.debug(f"Full API response: {response}") #Only to check full API details/to see the content
-    logger.info(f"API response retrieval complete")
-
-    #print(response) #to see the content
-
-    for produit in response["data"]["products"]:
+    logger.info("API response retrieval complete")
+    products_by_cloud = {
+        "aws": [],
+        "azure": [],
+        "unknown": []
+    }
+    for produit in response.get("data", {}).get("products", []):
+        cloud = produit.get("vendorName", "unknown").lower()
         region = produit.get("region", "")
-        instance_type = ""
-        memory = ""
-        operating_system = ""
-        storage = ""
-
-        for attr in produit.get("attributes", []):
-            if attr["key"] == "instanceType":
-                instance_type = attr["value"]
-            elif attr["key"] == "memory":
-                memory = attr["value"]
-            elif attr["key"] == "operatingSystem":
-                operating_system = attr["value"]
-            elif attr["key"] == "storage":
-                storage = attr["value"]
-
+        attributes = {attr["key"]: attr["value"] for attr in produit.get("attributes", [])}
+        if cloud == "aws":
+            memory = attributes.get("memory", "")
+            vcpus = attributes.get("vcpu", "")
+        elif cloud == "azure":
+            memory = attributes.get("memoryInGB", "")
+            vcpus = attributes.get("vCpusAvailable", "")
+        else:
+            memory = attributes.get("memory", "") or attributes.get("memoryInGB", "")
+            vcpus = attributes.get("vcpu", "") or attributes.get("vCpusAvailable", "")
         for price in produit.get("prices", []):
             try:
                 prix_val = float(price.get("USD", "0"))
+                if prix_val <= 0:
+                    continue
             except ValueError:
                 continue
+            po = price.get("purchaseOption", "")
+            termlength = price.get("termLength", "")
+            item = {
+                "price": prix_val,
+                "unit": price.get("unit"),
+                "region": region,
+                "memory": memory,
+                "vcpu": vcpus,
+                "description": price.get("description", ""),
+                "purchaseOption": po,
+                "termLength":termlength,
+                "cloud": cloud
+            }
+            products_by_cloud.get(cloud, products_by_cloud["unknown"]).append(item)
 
-            if prix_val > 0 and price.get("unit") == "Hrs":
-                prices_and_products_extraits.append({
-                    "price": prix_val,
-                    "unit": price.get("unit"),
-                    "region": region,
-                    "description": price.get("description", ""),
-                    "instance_type": instance_type,
-                    "memory": memory,
-                    "os": operating_system,
-                    "storage": storage
-                })
-
-    lower_price = sorted(prices_and_products_extraits, key=lambda x: x["price"])
-    best_products = lower_price[:3] 
-
-    seen = set()  
+    #Write and concat each results in JSON file
     with open(OUTPUT_FILE, "a", encoding="utf-8") as f:
-        for produit in best_products:
-            ligne_json = json.dumps(produit)
-            if ligne_json not in seen:
-                f.write(ligne_json + "\n")
-                seen.add(ligne_json)
-    logger.info(f"Top products extracted : {str(best_products[:10])}")
+        for cloud, produits in products_by_cloud.items():
+            if not produits:
+                logger.info(f"No products found for {cloud.upper()}")
+                continue
+            produits_tries = sorted(produits, key=lambda x: x["price"])[:3]
+            logger.info(f"Top {len(produits_tries)} products for {cloud.upper()}:")
+            for p in produits_tries:
+                logger.info(p)
+                f.write(json.dumps(p) + "\n")
+    total_saved = sum(len(p) for p in products_by_cloud.values())
+    logger.info(f"Total products extracted across all clouds: {total_saved}")
+    
 
 def reset_result_file(file_path=NAME_OUTPUT_FILE):
     Path(file_path).write_text("")
     logger.info("Results file reset.")
 
+
 @server.tool()
-def process_user_query(all_graphql_queries: list[str], ascending: bool = True):
+async def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[str, List[str]], ascending: bool = True):
+    """
+    Generates all GraphQL queries from a list of templates and combinations of parameters (Cartesian product),
+    then calls the process_user_query tool to execute them.
+
+    :param graphql_templates: List of GraphQL templates with variables in the form $var.
+    :param param_values: Dictionary of parameters with their corresponding lists of values.
+    :param ascending: Boolean indicating whether to execute queries in ascending order.
+    :return: Results returned by process_user_query.
+    """
+    logger.info("Starting query generation from templates and parameters...")
+
+    keys = list(param_values.keys())
+    combinations = list(product(*param_values.values()))
+
+    logger.info(f"{len(combinations)} combinations generated from the parameters.")
+
+    combination_count = 0
+    all_queries = []
+
+    for template in graphql_templates:
+        for values in combinations:
+        
+
+            query_instance = template
+            param_dict = dict(zip(keys, values))
+
+            for key, val in param_dict.items():
+                query_instance = query_instance.replace(f"${key}", f"{val}")
+
+            all_queries.append(query_instance)
+            combination_count += 1
+
+       
+    
+    logger.info(f"{len(all_queries)} queries ready to be processed.")
+    results = await process_user_query_async(all_graphql_queries=all_queries, ascending=ascending)
+    return results
+
+sem = asyncio.Semaphore(10)  # max 10 requêtes simultanées
+async def limited_batch_execute(query):
+    async with sem:
+        return await batch_execute_graphql_async(query)
+
+@server.tool()
+async def process_user_query_async(all_graphql_queries: list[str], ascending: bool = True):
     
     logger.info("Starting user query processing with process_user_query")
-
-    reset_result_file()  
-    for gql_query in all_graphql_queries: 
-        batch_execute_graphql(gql_query)
+    tasks = [limited_batch_execute(q) for q in all_graphql_queries]
+    await asyncio.gather(*tasks)  #Runs all queries in parallel
 
     logger.debug(f"Complete list of GraphQL sub-queries : {all_graphql_queries}")
     logger.debug(f"Sort order selected : {'Ascending' if ascending else 'Descending '}")

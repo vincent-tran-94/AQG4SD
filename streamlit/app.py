@@ -34,25 +34,29 @@ def clear_history_file():
 def show_sidebar():
     with st.sidebar:
         st.header("🔐 API Configuration")
-        st.markdown("**Please provide the OpenAI or Gemini API key along with the Infracost key :**")
+        st.markdown("**Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.**")
 
         #Automatically loading API keys from .env
-        default_openai = os.environ.get("OPENAI_API_KEY","")
-        default_gemini = os.environ.get("GOOGLE_API_KEY","")
+        default_openai = os.environ.get("OPENAI_API_KEY", "")
+        default_gemini = os.environ.get("GOOGLE_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
+        default_langsmith = os.environ.get("LANGCHAIN_API_KEY", "")
 
-        openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password",key="openai_key")
-        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password",key="google_key")
+
+        openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
+        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="google_key")
         infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
+        langsmith_key = st.text_input("LangSmith API Key", value=default_langsmith, type="password", key="langsmith_key")
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
+        st.session_state["LANGCHAIN_API_KEY"] = langsmith_key
                 
-        st.header(" Responses History")
-        st.button("Show/Hide History", on_click=toggle_history)
+        st.header("Tool Call and Response History")
+        st.button("📝 Show/Hide tool history", on_click=toggle_history)
 
-        if st.button("🧹 Reset history"):
+        if st.button("🧹 Reset tool history"):
             clear_history_file()
             st.success("History cleared.")
 
@@ -63,24 +67,29 @@ def show_sidebar():
 def toggle_history():
     st.session_state.show_history = not st.session_state.show_history
 
-
-
 # ========================
 # GESTION DE L’HISTORIQUE
 # ========================
+import re
+
 def parse_line(line):
-    parts = [p.strip() for p in line.split("|")]
-    if len(parts) < 4:
+    try:
+        # On coupe sur le 1er, 2e et 3e pipe en tolérant 0..n espaces autour,
+        # et on laisse tout le reste (y compris d'éventuels '|') dans la 4e colonne.
+        parts = re.split(r'\s*\|\s*', line.rstrip("\n"), maxsplit=3)
+        if len(parts) < 4:
+            return None
+        return {
+            "USER MESSAGE": parts[0],
+            "TOOL NAME": parts[1],
+            "TOOL CALLS": parts[2],
+            "FINAL RESPONSE": parts[3],
+        }
+    except Exception:
         return None
-    return {
-        "USER MESSAGE": parts[0],
-        "TOOL NAME": parts[1],
-        "TOOL CALLS": parts[2],
-        "FINAL RESPONSE": parts[3],
-    }
 
 def display_history():
-    st.subheader("🕓 History of results with tools")
+    st.subheader("🕓 History of tool results")
 
     if not os.path.exists(FILE_PATH):
         st.info("No history available.")
@@ -93,7 +102,7 @@ def display_history():
         lines = lines[1:]
 
     if not lines:
-        st.info("No history available.")
+        st.info("No history.")
         return
 
     for i, line in enumerate(lines):
@@ -101,34 +110,60 @@ def display_history():
         if not data:
             continue
 
-        with st.expander(f"🔍 Prompt with tool n°{i + 1}", expanded=False):
+        with st.expander(f"🔍 Query n°{i + 1}", expanded=False):
             # USER MESSAGE
-            st.markdown("#### Message User")
-            st.markdown(f"{data.get('USER MESSAGE', '')}")
+            st.markdown("#### 🧾 User Message")
+            st.markdown(data.get('USER MESSAGE', ''))
 
-            # USER MESSAGE
-            st.markdown("#### Tool Name")
-            st.markdown(f"{data.get('TOOL NAME', '')}")
+            # TOOL NAME
+            tool_name = data.get('TOOL NAME', '')
+            st.markdown("#### 🛠️ Tool Name")
+            st.markdown(tool_name)
 
-            # TOOL CALLS
-            st.markdown("#### Results from GraphQL Call Tools")
+            # TOOL PARAMETERS
+            st.markdown("#### 📡 Tool Parameter(s)")
+            raw_calls = data.get("TOOL CALLS", "")
+            parsed_calls = raw_calls
+
             try:
-                calls_list = ast.literal_eval(data['TOOL CALLS'])
-                for call in calls_list:
-                    # Affiche avec indentation et format de code
-                    st.code(call, language="graphql")
+                # 1) A Single list (process_user_query_async)
+                if raw_calls.strip().startswith("[") and raw_calls.strip().endswith("]"):
+                    parsed_calls = ast.literal_eval(raw_calls)
+                # 2) List + dict (generate_cartesian_queries)
+                elif re.search(r'\]\s*,\s*\{', raw_calls):
+                    left, right = re.split(r'\]\s*,\s*', raw_calls, maxsplit=1)
+                    queries = ast.literal_eval(left + "]")
+                    params = ast.literal_eval(right)
+                    parsed_calls = [queries, params]
+                else:
+                    parsed_calls = ast.literal_eval(raw_calls)
             except Exception:
-                st.markdown(data.get('TOOL CALLS', 'No calls Tool available'))
+                parsed_calls = raw_calls
 
+            if tool_name == "process_user_query_async":
+                st.markdown("**Parameter 1: GraphQL Query**")
+                if isinstance(parsed_calls, list):
+                    st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
+
+            elif tool_name == "generate_cartesian_queries":
+                st.markdown("**Parameter 1: GraphQL Template**  \n**Parameter 2: Parameters**")
+                if isinstance(parsed_calls, list) and len(parsed_calls) == 2:
+                    queries, params = parsed_calls
+                    st.text_area("GraphQL Template", value=str(queries), height=180, key=f"query_{i}")
+                    st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
+    
             # FINAL RESPONSE
-            st.markdown("#### Final Response")
+            st.markdown("#### ✅ Final Response")
             raw_response = data.get("FINAL RESPONSE", "")
             try:
                 cleaned = ast.literal_eval(raw_response)
+                # Afficher comme texte formaté
+                final_display = str(cleaned)
             except Exception:
-                cleaned = raw_response
+                final_display = raw_response
 
-            st.markdown(cleaned)
+            # Affichage dans un bloc scrollable
+            st.text_area("Final response", value=final_display, height=300, disabled=False, key=f"final_response_{i}")
 
 
 # ========================
@@ -143,10 +178,11 @@ st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 st.title("🤖 AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
 
 # User instructions
-st.markdown("Discovery and selection of cloud services from user requirements defined in natural language.")
+st.subheader("Discovery and selection of cloud services from user requirements defined in natural language.")
 # Result 
 st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
+
 # HTML styling for tighter and clearer layout
 st.markdown(
     """
@@ -169,6 +205,7 @@ st.markdown(
         <p><strong>Region:</strong> ap-northeast-1</p>
         <p><strong>Instance type:</strong> m3.medium</p>
         <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>vcpu:</strong> 1</p>
         <p><strong>OS:</strong> Linux</p>
         <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m3.medium reserved instance applied</p>
         <p><strong>Storage:</strong> 1 x 4 SSD</p>
@@ -179,6 +216,7 @@ st.markdown(
         <p><strong>Region:</strong> ap-northeast-1</p>
         <p><strong>Instance type:</strong> m1.medium</p>
         <p><strong>Memory:</strong> 3.75 GiB</p>
+        <p><strong>vcpu:</strong> 1</p>
         <p><strong>OS:</strong> Linux</p>
         <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m1.medium reserved instance applied</p>
         <p><strong>Storage:</strong> 1 x 410 SSD</p>
@@ -212,6 +250,8 @@ user_input = st.text_input(
     placeholder = "Enter your question...",
     value = input_value
 )
+
+
 
 if st.button("Send") and user_input:
     try:
