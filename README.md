@@ -43,7 +43,7 @@ python server_infracost_sse.py
 ### Launch Streamlit 
 Open a new terminal to launch Client
 ```bash
-streamlit run app.py
+streamlit run app.py --server.headless true
 ```
 ### Interface Streamlit
 
