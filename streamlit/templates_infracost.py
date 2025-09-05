@@ -101,36 +101,6 @@ query {
 }
 ````
 
-**Example AWS GraphQL with purchase option:**
-query {
-  products(
-    filter: {
-      vendorName: "aws",
-      region: "REGION_CODE",
-      attributeFilters: [
-        { key: "operatingSystem", value: "NAME_OS" },
-        { key: "vcpu", value: "$vcpu" },
-        { key: "memory", value: "$memory" }
-      ]
-    }
-  ) {
-    vendorName
-    service
-    productFamily
-    region
-    attributes { key, value }
-    prices(filter: {purchaseOption: "$purchase_option_filter"}) {
-      USD
-      unit
-      description
-      purchaseOption
-      termPurchaseOption
-      termLength
-      termOfferingClass
-    }
-  }
-}
-
 ### Azure
 
 - `vendorName: "azure"`
@@ -172,35 +142,6 @@ query {
   }
 }
 ```
-
-**Example Azure GraphQL with purchase option:**
-query {
-  products(
-    filter: {
-      vendorName: "azure",
-      region: "REGION_CODE",
-      attributeFilters: [
-        { key: "vCpusAvailable", value: "$vcpu" },
-        { key: "memoryInGB", value: "$memory" }  # Here, $memory = number only, no unit
-      ]
-    }
-  ) {
-    vendorName
-    service
-    productFamily
-    region
-    attributes { key value }
-    prices(filter: {purchaseOption: $purchase_option_filter}) {
-      USD
-      unit
-      description
-      purchaseOption
-      termPurchaseOption
-      termLength
-      termOfferingClass
-    }
-  }
-}
 
 ---
 
