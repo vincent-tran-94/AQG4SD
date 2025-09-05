@@ -229,21 +229,22 @@ st.header("Query Cloud Pricing API")
 st.markdown("""
 ### 💡 Filter by Purchase Options
 
-You can refine your search by filtering prices based on the **purchase options** available on **AWS** and **Azure**.  
-These options affect the cost of cloud instances and help you find the best fit for your budget.
+You can filter your search by selecting the **purchase options** offered by **AWS** or **Azure**.  
+This will adjust the pricing of cloud instances depending on your needs for flexibility, cost, and availability.
+            
+**AWS Options:**  
+- `on_demand` → Flexible choice. Pay only for what you use, with no long-term commitment.  
+- `reserved` → Cost-effective for steady workloads. Commit for 1 or 3 years to get lower prices.  
+- `spot` → Lowest-cost option. Use unused capacity at a discount, but the instance can be interrupted at any time.  
 
-**AWS Purchase Options:**  
-- `on_demand` → Pay-as-you-go pricing with no long-term commitment.  
-- `reserved` → Commit for 1 or 3 years to get a lower price.  
-- `spot` → Variable pricing for unused capacity; availability is not guaranteed.
+**Azure Options:**  
+- `Low Priority` → Lower-cost option for non-critical or batch workloads. Instances may be interrupted when capacity is needed elsewhere.  
+- `Reservation` → Best for predictable workloads. Commit for 1 or 3 years and benefit from reduced rates.  
+- `Spot` → Very cost-efficient. Access unused capacity at reduced prices, but availability is not guaranteed.  
 
-**Azure Purchase Options:**  
-- `Low Priority` → Similar to AWS Spot; lower-cost, preemptible instances.  
-- `Reservation` → Commit for 1 or 3 years to reduce costs.  
-- `Spot` → Variable pricing for unused capacity; availability is not guaranteed.
+**Example search:**  
+*"Show me AWS **reserved** instances in Tokyo with 2 vCPUs and 8 GiB of RAM."*  
 
-For example:  
-*"Show me reserved AWS instances in Tokyo with 2 vCPUs and 8 GiB of RAM."*  
 The system will return only the results that match the **reserved** option for AWS.
 """)
 provider = st.radio("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
