@@ -226,6 +226,26 @@ st.markdown(
 )
 
 st.header("Query Cloud Pricing API")
+st.markdown("""
+### 💡 Filter by Purchase Options
+
+You can refine your search by filtering prices based on the **purchase options** available on **AWS** and **Azure**.  
+These options affect the cost of cloud instances and help you find the best fit for your budget.
+
+**AWS Purchase Options:**  
+- `on_demand` → Pay-as-you-go pricing with no long-term commitment.  
+- `reserved` → Commit for 1 or 3 years to get a lower price.  
+- `spot` → Variable pricing for unused capacity; availability is not guaranteed.
+
+**Azure Purchase Options:**  
+- `Low Priority` → Similar to AWS Spot; lower-cost, preemptible instances.  
+- `Reservation` → Commit for 1 or 3 years to reduce costs.  
+- `Spot` → Variable pricing for unused capacity; availability is not guaranteed.
+
+For example:  
+*"Show me reserved AWS instances in Tokyo with 2 vCPUs and 8 GiB of RAM."*  
+The system will return only the results that match the **reserved** option for AWS.
+""")
 provider = st.radio("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
 provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as parameter
 

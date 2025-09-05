@@ -1,10 +1,5 @@
 # -*- coding: utf-8 -*-
 
-"""
-Raisonnement et planification des différents étapes demandés par l'Agent IA
-pour permettre de générer des requêtes de GraphQL
-"""
-
 
 prompt_template_agent = """
 AI Agent for interpreting user requests and retrieving AWS and Azure cloud pricing using the Infracost API.
@@ -57,13 +52,60 @@ The agent must:
 ## Available Schema Data
 - Database schema: {{ database_schema }}
 
+
+### Purchase Options and Price Filtering
+
+The **purchase option** provided by the user will only be used for **price filtering** in the GraphQL query (inside the `prices(filter: { purchaseOption: $purchase_option_filter })` block).
+The placeholder $purchase_option_filter must only be replaced with values that exactly match the official lists below:
+AWS purchase options: ["on_demand", "reserved","spot"]
+Azure purchase options: ["Low Priority","Reservation","Spot"]
+Do not invent, modify, lowercase, or uppercase differently.
+
+To standardize user inputs, always map the purchase option to the following list before converting it into provider-specific values:
+
+* `ON DEMAND`
+* `LOW PRIORITY`
+* `RESERVED`
+* `SPOT`
+
+Important: Users may specify one or multiple purchase options.
+
+#### Mapping rules:
+
+**AWS**
+
+* `ON DEMAND` → `on_demand` (Use only for AWS; ignore if the provider is Azure)
+* `RESERVED` → `reserved`
+* `SPOT` → `spot`
+* `LOW PRIORITY` → do not filter for AWS
+
+**Azure**
+
+* `LOW PRIORITY` → `Low Priority` (Use only for Azure; ignore if the provider is AWS)
+* `RESERVED` → `Reservation`
+* `SPOT` → `Spot`
+* `ON DEMAND` → do not filter for Azure
+
+Important notes:
+
+1. These values must be inserted exactly in the GraphQL query for price filtering do not invent, lowercase, or modify them.
+
+2. If the user specifies multiple purchase options:
+  - Keep all valid ones (map them according to provider).
+
+2. If the user specifies a purchase option that is not in the standardized list above:
+  - Do not execute any GraphQL queries or tool calls.
+
+3. Remember:
+    - ON DEMAND should not filter Azure prices.
+    - LOW PRIORITY should not filter AWS prices.
+
 ---
 
 ## Provider-Specific GraphQL Details
-
 ### AWS
 - `vendorName: "aws"`
-- Attribute keys: `"vcpu"`, `"memory"` (GiB), `"operatingSystem"` (optional)
+- Attribute keys available: `"vcpu"`, `"memory"` (GiB), `"operatingSystem"` (optional)
 - Allowed values:
   - CPU: {{ aws_vcpu_list }}
   - Memory: {{ aws_memory_list }}
@@ -100,6 +142,54 @@ query {
   }
 }
 ````
+
+**Example AWS GraphQL with purchase option:**
+query {
+  products(
+    filter: {
+      vendorName: "aws",
+      region: "REGION_CODE",
+      attributeFilters: [
+        { key: "operatingSystem", value: "NAME_OS" },
+        { key: "vcpu", value: "$vcpu" },
+        { key: "memory", value: "$memory" }
+      ]
+    }
+  ) {
+    vendorName
+    service
+    productFamily
+    region
+    attributes { key, value }
+    prices(filter: {purchaseOption: "$purchase_option_filter"}) {
+      USD
+      unit
+      description
+      purchaseOption
+      termPurchaseOption
+      termLength
+      termOfferingClass
+    }
+  }
+}
+
+
+---
+
+#### For Azure:
+- `vendorName: "azure"`
+- Attribute keys available :
+  - `"vCpusAvailable"` 
+  - "memoryInGB" Important: in $memory, do not specify the unit (e.g., use 16 instead of 16GB)
+- prices filter 
+  - `"purchaseOption"``
+- Use only values from:
+  - CPU: `{{ azure_vcpu_list }}`
+  - Memory: `{{ azure_memory_list }}`
+  - Regions: `{{ azure_region_list }}`
+
+- Do **not** invent field names or regions
+- Please no specify unit for memory 
 
 ### Azure
 
@@ -143,6 +233,34 @@ query {
 }
 ```
 
+**Example Azure GraphQL with purchase option:**
+query {
+  products(
+    filter: {
+      vendorName: "azure",
+      region: "REGION_CODE",
+      attributeFilters: [
+        { key: "vCpusAvailable", value: "$vcpu" },
+        { key: "memoryInGB", value: "$memory" }  # Here, $memory = number only, no unit
+      ]
+    }
+  ) {
+    vendorName
+    service
+    productFamily
+    region
+    attributes { key value }
+    prices(filter: {purchaseOption: $purchase_option_filter}) {
+      USD
+      unit
+      description
+      purchaseOption
+      termPurchaseOption
+      termLength
+      termOfferingClass
+    }
+  }
+}
 ---
 
 ## Handling Results
@@ -184,3 +302,4 @@ If the user provides information or questions **not related to cloud instance qu
 
 * Call `generate_cartesian_queries` for each provider.
 """
+
