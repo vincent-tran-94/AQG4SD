@@ -71,6 +71,13 @@ def toggle_history():
 # GESTION DE L’HISTORIQUE
 # ========================
 import re
+from graphql import parse, print_ast
+
+def format_graphql(query: str) -> str:
+    try:
+        return print_ast(parse(query))
+    except Exception:
+        return query  
 
 def parse_line(line):
     try:
@@ -87,6 +94,9 @@ def parse_line(line):
         }
     except Exception:
         return None
+
+import textwrap
+
 
 def display_history():
     st.subheader("🕓 History of tool results")
@@ -143,14 +153,25 @@ def display_history():
             if tool_name == "process_user_query_async":
                 st.markdown("**Parameter 1: GraphQL Query**")
                 if isinstance(parsed_calls, list):
-                    st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
+                    for idx, gql_query in enumerate(parsed_calls):
+                        gql_query = textwrap.dedent(str(gql_query)).strip()
+                        st.markdown(f"**GraphQL Query #{idx+1}:**")
+                        st.code(gql_query, language="graphql")
+                    #st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
 
             elif tool_name == "generate_cartesian_queries":
                 st.markdown("**Parameter 1: GraphQL Template**  \n**Parameter 2: Parameters**")
                 if isinstance(parsed_calls, list) and len(parsed_calls) == 2:
                     queries, params = parsed_calls
-                    st.text_area("GraphQL Template", value=str(queries), height=180, key=f"query_{i}")
-                    st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
+                    if isinstance(queries, list):
+                        for idx, gql_query in enumerate(queries):
+                            gql_query = textwrap.dedent(str(gql_query)).strip()
+                            st.markdown(f"**GraphQL Query #{idx+1}:**")
+                            st.code(gql_query, language="graphql")
+
+                    #st.text_area("GraphQL Template", value=str(queries), height=180, key=f"query_{i}")
+                    st.code(params, language="json")
+                    #st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
     
             # FINAL RESPONSE
             st.markdown("#### ✅ Final Response")
