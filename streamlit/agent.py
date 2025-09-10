@@ -254,14 +254,3 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                     except Exception as e:
                         print("Error execution Agent: {e}")
                     
-
-if __name__ == "__main__":
-    print("Launching MCP Server via SSE...")
-    try:
-        asyncio.run(ask_cloud_service_question()) 
-    except KeyboardInterrupt:
-        print("\nMCP Server (SSE) stopped by user.")
-    except Exception as e:
-        print(f"MCP Server (SSE) encountered an error: {e}")
-    finally:
-        print("MCP Server (SSE) process exiting.")
