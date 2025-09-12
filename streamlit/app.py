@@ -205,7 +205,7 @@ st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
 
 # HTML styling for tighter and clearer layout
-st.markdown(
+st.html(
     """
     <style>
     .card {
@@ -242,8 +242,7 @@ st.markdown(
         <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m1.medium reserved instance applied</p>
         <p><strong>Storage:</strong> 1 x 410 SSD</p>
     </div>
-    """,
-    unsafe_allow_html=True
+    """
 )
 
 st.header("Query Cloud Pricing API")
@@ -278,6 +277,15 @@ exemple_questions = [
     "Retrieve all t3.small instances from AWS provider in Canada",
     "Get AWS instances available in San Francisco  with Windows OS, where vCPUs "
     "are between 1 and 2, and memory is between 2 GiB and 4 GiB",
+    "Show me Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London.",
+    "Give me the Azure VMs available in Paris with between 2 and 4 CPUs and between 8 and 16 GB of RAM.",
+    "List Azure instances in Canada Central with 8-16 vCPUs and 16-32 GiB of RAM",
+    "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RA.",
+    "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
+    "Show Azure low priority or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM."
+    "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
+    "Find AWS spot and Azure low priority instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
+    "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
 ]
 
 selected_question = st.selectbox(
