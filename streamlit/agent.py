@@ -158,99 +158,88 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                 #Reset results file providing API Infracost
                 reset_result_file() 
 
-                #Abort after one tool call
-                first_tool_call_done = False
-                while not first_tool_call_done: 
-                    try:
-                        agent_input = {
-                            "messages": HumanMessage(content=natural_prompt),
-                            "database_schema": display_schema,
-                            "all_distinct_memory_instances": all_distinct_memory_instances,
-                            "distinct_vcpu_instances": distinct_vcpu_instances,
-                            "main_regions_code_instance": main_regions_code_instance
-                        }
-                    
-                        #1. Thinking (Analyse prompt + data contextualisation)
-                        response = await agent.ainvoke(agent_input)
-                        conversation_history.extend(response["messages"])
-                        print("\n=== Thinking ===")
-                        print(conversation_history)
+                try:
+                    #One time of execution
+                    agent_input = {
+                        "messages": HumanMessage(content=natural_prompt),
+                        "database_schema": display_schema,
+                        "azure_memory_list":all_distinct_memory_instances, #For Azure
+                        "azure_vcpu_list":distinct_vcpu_instances,
+                        "azure_region_list":main_regions_code_instance,
+                        "aws_memory_list":aws_all_distinct_memory_instances, #For Aws
+                        "aws_vcpu_list":aws_distinct_vcpu_instances,
+                        "aws_region_list":aws_main_regions_code_instance,
+                    }
+            
+                    #1. Thinking (Analyse prompt + data contextualisation)
+                    response = await agent.ainvoke(agent_input)
+                    conversation_history.extend(response["messages"])
+                    print("\n=== Thinking ===")
+                    print(conversation_history)
 
-                        for message in response["messages"]:
-                            if isinstance(message, AIMessage):
-                                if message.tool_calls:
+                    for message in response["messages"]:
+                        if isinstance(message, AIMessage):
+                            if message.tool_calls:
 
-                                    #2. Call a tool 
-                                    print("\n=== AGENT Tool Call ===")
-                                    tool_messages = []
-                                    for tool_call in message.tool_calls:
-                                        tool_name = tool_call["name"]
-                                        tool_args = tool_call["args"]
-                                        tool_call_id = tool_call["id"]
+                                #2. Call a tool 
+                                print("\n=== AGENT Tool Call ===")
+                                for tool_call in message.tool_calls:
+                                    tool_name = tool_call["name"]
+                                    tool_args = tool_call["args"]
 
-                                        print(f"Call tools name: {tool_name}")
-                                        print(f"Args: {tool_args}")
+                                    print(f"Call tools name: {tool_name}")
+                                    print(f"Args: {tool_args}")
 
-                                        all_tool_calls.append(tool_args)
+                                    all_tool_calls.append(tool_args)
 
-                                        #Wait for result
-                                        tool_messages.append(ToolMessage(content=tool_args,tool_call_id=tool_call_id))
+                            # Return final answer
+                            elif message.content:
+                                final_response = message.content
+                                print("\n=== AGENT FINAL RESPONSE ===")
+                                print(final_response)
+                                convert_to_json_response = json.dumps(final_response)
 
-                                    # Feed the full conversation history and can continue reasoning after call tool
-                                    conversation_history.extend(tool_messages)
-                                    print("\n=== Reasoning after call tools ===")
-                                    print(conversation_history)
+                                #Write history
+                                try:
+                                    if all_tool_calls and tool_name == "generate_cartesian_queries":
+                                        # Fusionner tous les graphql_templates et param_values
+                                        merged_templates = []
+                                        merged_params = {}
 
-                                    first_tool_call_done = True
+                                        for call in all_tool_calls:
+                                            merged_templates.extend(call.get("graphql_templates", []))
 
-                                # Return final answer
-                                elif message.content:
-                                    final_response = message.content
-                                    print("\n=== AGENT FINAL RESPONSE ===")
-                                    print(final_response)
-                                    convert_to_json_response = json.dumps(final_response)
+                                            for key, values in call.get("param_values", {}).items():
+                                                merged_params.setdefault(key, []).extend(values)
 
-                                    #Write history
-                                    try:
-                                        if all_tool_calls and tool_name == "generate_cartesian_queries":
-                                            # Fusionner tous les graphql_templates et param_values
-                                            merged_templates = []
-                                            merged_params = {}
+                                        write_results_text_generate_cartesian_queries(
+                                            natural_prompt,
+                                            tool_name,
+                                            merged_templates,
+                                            merged_params,
+                                            convert_to_json_response
+                                        )
+                                    #If user not specify a range memory or vcpu
+                                    elif all_tool_calls and tool_name == "process_user_query_async":
+                                        merged_queries = []
+                                        for call in all_tool_calls:
+                                            merged_queries.extend(call.get("all_graphql_queries", []))
 
-                                            for call in all_tool_calls:
-                                                merged_templates.extend(call.get("graphql_templates", []))
+                                        write_results_text_process_user_query_async(
+                                            natural_prompt,
+                                            tool_name,
+                                            merged_queries,
+                                            convert_to_json_response
+                                        )
+                                except Exception:
+                                    pass
 
-                                                for key, values in call.get("param_values", {}).items():
-                                                    merged_params.setdefault(key, []).extend(values)
+                                # Write all results to Streamlit
+                                return final_response
 
-                                            write_results_text_generate_cartesian_queries(
-                                                natural_prompt,
-                                                tool_name,
-                                                merged_templates,
-                                                merged_params,
-                                                convert_to_json_response
-                                            )
-                                        #If user not specify a range memory or vcpu
-                                        elif all_tool_calls and tool_name == "process_user_query_async":
-                                            merged_queries = []
-                                            for call in all_tool_calls:
-                                                merged_queries.extend(call.get("all_graphql_queries", []))
+                        elif isinstance(message, ToolMessage):
+                            print(f"TOOL OUTPUT (from {message.name}): {message.content}")
 
-                                            write_results_text_process_user_query_async(
-                                                natural_prompt,
-                                                tool_name,
-                                                merged_queries,
-                                                convert_to_json_response
-                                            )
-                                    except Exception:
-                                        pass
-
-                                    # Write all results to Streamlit
-                                    return final_response
-
-                            elif isinstance(message, ToolMessage):
-                                print(f"TOOL OUTPUT (from {message.name}): {message.content}")
-
-                    except Exception as e:
-                        print("Error execution Agent: {e}")
-                    
+                except Exception as e:
+                    print("Error execution Agent: {e}")
+                
