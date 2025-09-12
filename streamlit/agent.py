@@ -1,9 +1,7 @@
 from mcp import ClientSession
 from mcp.client.sse import sse_client
-
 import os 
 import asyncio
-
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langgraph.prebuilt import create_react_agent
 from templates_infracost import prompt_template_agent
@@ -13,12 +11,32 @@ from langchain.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from server_infracost_sse import reset_result_file
 from langchain_core.tracers.context import tracing_v2_enabled
-
 import json
 import streamlit as st
-
 from typing import List, Dict
+from log_color import ColorFormatter 
+import logging
+import sys
+from log_color import ColorFormatter
+import argparse
 
+logger = logging.getLogger(__name__)
+
+def configure_terminal_logger():
+    """Configures a console logger with a color formatter, and clears existing handlers."""
+    logging.getLogger().handlers.clear()
+    log_level_str = os.environ.get("LOG_LEVEL", "INFO").upper()
+    log_level = getattr(logging, log_level_str, logging.INFO)
+    root_logger = logging.getLogger()
+    root_logger.setLevel(log_level)
+    console_handler = logging.StreamHandler(sys.stdout)
+    formatter = ColorFormatter('%(asctime)s - %(levelname)s - %(message)s')
+    console_handler.setFormatter(formatter)
+    root_logger.addHandler(console_handler)
+    for name in ["uvicorn", "uvicorn.error", "uvicorn.access", "werkzeug", "asyncio"]:
+        logging.getLogger(name).handlers.clear()
+
+configure_terminal_logger()
 
 aws_all_distinct_memory_instances = ['0.5 GiB', '1 GiB', '2 GiB', '3.75 GiB', '4 GiB', '5.25 GiB', '6 GiB', 
                                  '7 GiB', '7.5 GiB', '8 GiB', '10.5 GiB', '12 GiB', '15 GiB', '15.25 GiB', 
@@ -43,7 +61,6 @@ aws_main_regions_code_instance =  ['eu-south-2', 'il-central-1', 'us-west-1', 'u
                           'eu-west-1', 'ca-central-1','ap-southeast-4','ap-southeast-5','cn-north-1'] 
 
 #For Azure
-
 all_distinct_memory_instances = [
   '448', '160', '256', '16', '84', '7', '168', '640', '112', '336', '2', '32', '3892', '512', '28', 
   '1800', '456', '875', '252', '504', '11400', '5700', '768', '208', '974', '1008', '14', '96', '1850', 
@@ -96,7 +113,8 @@ def write_results_text_generate_cartesian_queries(message_user: str,name_tool: s
 
 async def ask_cloud_service_question(natural_prompt: str,provider: str):
     server_url = "http://localhost:8001/sse"
-    print(f"Connecting to SSE server at {server_url}...")
+
+    logger.info(f"Connecting to SSE server at {server_url}...") 
 
     os.environ["OPENAI_API_KEY"] = st.session_state.get("openai_key", "")
     os.environ["GOOGLE_API_KEY"] = st.session_state.get("google_key", "")
@@ -108,11 +126,12 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
         async with sse_client(url=server_url) as streams:
             async with ClientSession(*streams) as session:
                 await session.initialize()
-                print("\n=== Traitement des requêtes en cours ===")
+                logger.info("\n=== Processing requests... ===") 
 
                 # Import all tools 
                 tools = await load_mcp_tools(session)
-                print("Tools chargés :", [tool.name for tool in tools])
+
+                logger.info("Tools loaded: %s", [tool.name for tool in tools]) 
 
                 # Generate prompt template agent
                 prompt_agent = PromptTemplate(
@@ -138,12 +157,13 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                 )
 
                 if provider == "gpt":
-                    print("EXECUTE AGENT GPT 4o")
+
+                    logger.info("Executing GPT 4o Agent") 
                     agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
                 
-
                 elif provider == "gemini":
-                    print("EXECUTE GEMINI 2.5 FLASH")
+                    logger.info("Executing GEMINI 2.5 FLASH Agent") 
+
                     llm = ChatGoogleGenerativeAI(
                     model="gemini-2.5-flash",  # Correct model Gemini for new call tool
                     #model="gemini-2.0-flash"
@@ -172,10 +192,12 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                     }
             
                     #1. Thinking (Analyse prompt + data contextualisation)
+                    logger.debug(f"Agent input: {agent_input}")
                     response = await agent.ainvoke(agent_input)
                     conversation_history.extend(response["messages"])
-                    print("\n=== Thinking ===")
-                    print(conversation_history)
+
+                    logger.debug("\n=== Thinking ===") 
+                    logger.debug(conversation_history)
 
                     for message in response["messages"]:
                         if isinstance(message, AIMessage):
@@ -187,22 +209,20 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                     tool_name = tool_call["name"]
                                     tool_args = tool_call["args"]
 
-                                    print(f"Call tools name: {tool_name}")
-                                    print(f"Args: {tool_args}")
+                                    logger.info(f"Call tool name: {tool_name}") 
+                                    logger.debug(f"Args: {tool_args}")
 
                                     all_tool_calls.append(tool_args)
 
                             # Return final answer
                             elif message.content:
                                 final_response = message.content
-                                print("\n=== AGENT FINAL RESPONSE ===")
-                                print(final_response)
+                                logger.info("\n=== AGENT FINAL RESPONSE ===") 
+                                logger.info(final_response)
                                 convert_to_json_response = json.dumps(final_response)
 
-                                #Write history
                                 try:
                                     if all_tool_calls and tool_name == "generate_cartesian_queries":
-                                        # Fusionner tous les graphql_templates et param_values
                                         merged_templates = []
                                         merged_params = {}
 
@@ -219,7 +239,6 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                             merged_params,
                                             convert_to_json_response
                                         )
-                                    #If user not specify a range memory or vcpu
                                     elif all_tool_calls and tool_name == "process_user_query_async":
                                         merged_queries = []
                                         for call in all_tool_calls:
@@ -233,13 +252,10 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                                         )
                                 except Exception:
                                     pass
-
-                                # Write all results to Streamlit
                                 return final_response
 
                         elif isinstance(message, ToolMessage):
-                            print(f"TOOL OUTPUT (from {message.name}): {message.content}")
+                            logger.info(f"TOOL OUTPUT (from {message.name}): {message.content}") 
 
                 except Exception as e:
-                    print("Error execution Agent: {e}")
-                
+                    logger.error(f"Error executing Agent: {e}")
