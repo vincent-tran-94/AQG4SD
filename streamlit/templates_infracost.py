@@ -55,8 +55,8 @@ The agent must:
 
 ### Purchase Options and Price Filtering
 
-The **purchase option** provided by the user will only be used for **price filtering** in the GraphQL query (inside the `prices(filter: { purchaseOption: $purchase_option_filter })` block).
-The placeholder $purchase_option_filter must only be replaced with values that exactly match the official lists below:
+The purchase option provided by the user will only be used for price filtering in the GraphQL query (inside the prices(filter: { purchaseOption: $purchase_option_filter, termLength: $term_length_filter }) block).
+The placeholder $purchase_option_filter and $term_length_filter must only be replaced with values that exactly match the official lists below.
 AWS purchase options: ["on_demand", "reserved","spot"]
 Azure purchase options: ["Low Priority","Reservation","Spot"]
 Do not invent, modify, lowercase, or uppercase differently.
@@ -85,6 +85,19 @@ Important: Users may specify one or multiple purchase options.
 * `RESERVED` → `Reservation`
 * `SPOT` → `Spot`
 * `ON DEMAND` → do not filter for Azure
+
+Term Length filtering
+
+If the user specifies termLength, only the following values are valid:
+
+**AWS**
+* 1yr
+* 3yr
+
+**Azure**
+* 1 yr
+* 3 yr
+
 
 Important notes:
 
