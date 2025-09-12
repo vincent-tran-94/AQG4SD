@@ -282,10 +282,11 @@ exemple_questions = [
     "List Azure instances in Canada Central with 8-16 vCPUs and 16-32 GiB of RAM",
     "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RA.",
     "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
-    "Show Azure low priority or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM."
+    "Show Azure low priority or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
     "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
     "Find AWS spot and Azure low priority instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
     "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
+    "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years."
 ]
 
 selected_question = st.selectbox(
