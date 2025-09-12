@@ -113,6 +113,10 @@ Important notes:
     - ON DEMAND should not filter Azure prices.
     - LOW PRIORITY should not filter AWS prices.
 
+4. `termLength` must be applied **only when the purchase option is RESERVED**.  
+For all other purchase options (`ON DEMAND`, `SPOT`, `LOW PRIORITY`), `termLength` must not appear in the GraphQL filter
+If the user specifies a `termLength` **without** also selecting the `RESERVED` purchase option,  
+Do not execute any GraphQL query
 ---
 
 ## Provider-Specific GraphQL Details
