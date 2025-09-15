@@ -41,7 +41,7 @@ def show_sidebar():
         default_gemini = os.environ.get("GOOGLE_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
         default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
-        default_project_langsmith = os.environ.get("LANGCHAIN_PROJECT", "")
+        default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
 
         st.subheader("API Keys")
         openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
@@ -49,14 +49,15 @@ def show_sidebar():
         infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
 
         st.subheader("LangSmith Configuration")
+        langsmith_name_project = st.text_input("LangSmith Project", value=default_project_langsmith, key="langsmith_name_project")
         langsmith_key = st.text_input("LangSmith API Key", value=default_langsmith, type="password", key="langsmith_key")
-        langsmith_name_project = st.text_input("LangSmith Name Project", value=default_project_langsmith, type="password", key="langsmith_name_project")
 
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
         st.session_state["LANGSMITH_API_KEY"] = langsmith_key
+        st.session_state["LANGSMITH_PROJECT"] = langsmith_name_project
                 
         st.header("Tool Call and Response History")
         st.button("📝 Show/Hide tool history", on_click=toggle_history)
@@ -101,7 +102,6 @@ def parse_line(line):
         return None
 
 import textwrap
-
 
 def display_history():
     st.subheader("🕓 History of tool results")
