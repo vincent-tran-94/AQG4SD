@@ -201,10 +201,10 @@ load_dotenv()
 
 st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
-st.title("🤖 AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
+st.title("AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
 
 # User instructions
-st.subheader("Discovery and selection of cloud services from user requirements defined in natural language.")
+st.subheader("❓ Discovery and selection of cloud services from user requirements defined in natural language.")
 # Result 
 st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
@@ -250,10 +250,9 @@ st.html(
     """
 )
 
-st.header("Query Cloud Pricing API")
-st.markdown("""
-### 💡 Filter by Purchase Options
+st.subheader("💡 Filter by Purchase Options")
 
+st.markdown("""
 You can filter your search by selecting the **purchase options** offered by **AWS** or **Azure**.  
 This will adjust the pricing of cloud instances depending on your needs for flexibility, cost, and availability.
             
@@ -272,6 +271,9 @@ This will adjust the pricing of cloud instances depending on your needs for flex
 
 The system will return only the results that match the **reserved** option for AWS.
 """)
+
+st.header("🤖 Query Cloud Pricing API")
+
 provider = st.radio("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
 provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as parameter
 
