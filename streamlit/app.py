@@ -40,7 +40,7 @@ def show_sidebar():
         default_openai = os.environ.get("OPENAI_API_KEY", "")
         default_gemini = os.environ.get("GOOGLE_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
-        default_langsmith = os.environ.get("LANGCHAIN_API_KEY", "")
+        default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
         default_project_langsmith = os.environ.get("LANGCHAIN_PROJECT", "")
 
         st.subheader("API Keys")
@@ -56,8 +56,7 @@ def show_sidebar():
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
-        st.session_state["LANGCHAIN_API_KEY"] = langsmith_key
-        st.session_state["LANGCHAIN_API_KEY"] = langsmith_name_project 
+        st.session_state["LANGSMITH_API_KEY"] = langsmith_key
                 
         st.header("Tool Call and Response History")
         st.button("📝 Show/Hide tool history", on_click=toggle_history)
@@ -307,8 +306,6 @@ user_input = st.text_input(
     placeholder = "Enter your question...",
     value = input_value
 )
-
-
 
 if st.button("Send") and user_input:
     try:

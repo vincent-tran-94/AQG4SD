@@ -118,7 +118,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
 
     os.environ["OPENAI_API_KEY"] = st.session_state.get("openai_key", "")
     os.environ["GOOGLE_API_KEY"] = st.session_state.get("google_key", "")
-    os.environ["LANGCHAIN_API_KEY"] = st.session_state.get("langsmith_key", "")
+    os.environ["LANGSMITH_API_KEY"] = st.session_state.get("langsmith_key", "")
     os.environ["LANGCHAIN_PROJECT"] = st.session_state.get("langsmith_name_project", "")
 
     project_name = os.environ["LANGCHAIN_PROJECT"]
