@@ -204,7 +204,7 @@ st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 st.title("AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
 
 # User instructions
-st.subheader("❓ Discovery and Selection of Cloud Services from User Requirements Defined in Natural Language.")
+st.subheader("❓ Discovery and Selection of Cloud Services from User Requirements Defined in Natural Language")
 # Result 
 st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
