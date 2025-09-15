@@ -21,12 +21,10 @@ def initialize_session():
     if "last_response" not in st.session_state:
         st.session_state.last_response = None
 
-
 def clear_history_file():
     if os.path.exists(FILE_PATH):
         with open(FILE_PATH, "w", encoding="utf-8"):
             pass
-
 
 # ========================
 # SIDEBAR
@@ -51,7 +49,6 @@ def show_sidebar():
         st.subheader("LangSmith Configuration")
         langsmith_name_project = st.text_input("LangSmith Project", value=default_project_langsmith, key="langsmith_name_project")
         langsmith_key = st.text_input("LangSmith API Key", value=default_langsmith, type="password", key="langsmith_key")
-
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
@@ -190,7 +187,6 @@ def display_history():
 
             # Affichage dans un bloc scrollable
             st.text_area("Final response", value=final_display, height=300, disabled=False, key=f"final_response_{i}")
-
 
 # ========================
 # INTERFACE STREAMLIT
@@ -337,8 +333,3 @@ if st.button("Send") and user_input:
         st.write("An error occurred: Please include an API key for either OpenAI or Gemini, along with your Infracost API key.")
 
 show_sidebar()
-
-
-
-
-

@@ -62,8 +62,8 @@ In .env you need to create account for Langsmith, get you key and paste in env:
 ```bash
 LANGCHAIN_API_KEY="YOUR KEY LANGSMITH"
 LANGSMITH_ENDPOINT="https://eu.api.smith.langchain.com"
-LANGCHAIN_PROJECT="my-infracost-evaluation"
-LANGCHAIN_TRACING_V2=true
+LANGSMITH_PROJECT="my-infracost-evaluation"
+LANGSMITH_TRACING_V2=true
 ```
 Launch your server
 ```bash
