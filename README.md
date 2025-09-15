@@ -2,7 +2,7 @@
 
 ## Installations and pre-requis 
 - Version Python 3.12.3
-- Key API OpenAI et Infracost
+- Key API OpenAI, Gemini, Infracost and Langsmith
 - No compatible Windows (need install WSL) only Linux
 
 ### Configuration environnement
@@ -36,15 +36,45 @@ In .env you need to create account for OpenAI and Infracost and get you key
 OPENAI_API_KEY='YOUR KEY OPENAI'
 INFRACOST_API_KEY='YOUR KEY INFRACOST'
 ```
-### Launch Server
+### Launch Server 
+The mode info contains a quick overview of the server status and mode debug contains for troubleshooting and detailed logs
 ```bash
-python server_infracost_sse.py
+python server_infracost_sse.py --info  
+python server_infracost_sse.py --debug 
 ```
 ### Launch Streamlit 
 Open a new terminal to launch Client
 ```bash
 streamlit run app.py --server.headless true
+LOG_LEVEL=DEBUG streamlit run app.py --server.headless true 
 ```
+
+### Evaluate prompt with Langsmith (Unit Test)
+Firstly, go to evaluation
+```bash
+cd evaluation
+```
+Create file to activate API Langsmith
+```bash
+touch .env
+```
+In .env you need to create account for Langsmith, get you key and paste in env:
+```bash
+LANGCHAIN_API_KEY="YOUR KEY LANGSMITH"
+LANGSMITH_ENDPOINT="https://eu.api.smith.langchain.com"
+LANGCHAIN_PROJECT="my-infracost-evaluation"
+LANGCHAIN_TRACING_V2=true
+```
+Launch your server
+```bash
+python server_infracost_sse.py --info  
+python server_infracost_sse.py --debug 
+```
+After starting your server, you need to run pytest to execute the first experiment in Langsmith.
+```bash
+pytest test_agent_tool_call_langsmith.py -s
+```
+
 ### Interface Streamlit
 
 <img src="Interface_part_1_Streamlit.png"/>
@@ -52,6 +82,7 @@ streamlit run app.py --server.headless true
 
 <img src="Interface_part_2_Streamlit.png"/>
 <p style="text-align:center;"> Réponses du message envoyé par le LLM + Historique de réponse </p>
+
 
 
 
