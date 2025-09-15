@@ -167,11 +167,6 @@ async def test_agent_tool_calls(prompt, expected_tools):
                             #2. Call a tool 
                             for tool_call in message.tool_calls:
                                 result_tools.append(tool_call["name"])
-                            # Feed the full conversation history and can continue reasoning after call tool
-                        elif message.content:
-                            pass
-                    else:
-                        pass
 
             except Exception as e:
                 print(f"Error execution Agent: {e}")
