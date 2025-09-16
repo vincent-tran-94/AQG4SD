@@ -31,8 +31,7 @@ def clear_history_file():
 # ========================
 def show_sidebar():
     with st.sidebar:
-        st.header("🔐 API Configuration")
-        st.markdown("**Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.**")
+        st.header("🔐 Configuration")
 
         #Automatically loading API keys from .env
         default_openai = os.environ.get("OPENAI_API_KEY", "")
@@ -42,6 +41,7 @@ def show_sidebar():
         default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
 
         st.subheader("API Keys")
+        st.markdown("Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.")
         openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
         gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="google_key")
         infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
