@@ -10,6 +10,7 @@ venv_streamlit/
 # private data such as API keys
 .env
 streamlit/.env
+evaluation/.env
 
 # logs and history
 mcp_server_activity.log

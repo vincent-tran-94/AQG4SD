@@ -1,9 +1,6 @@
 from mcp import ClientSession
 from mcp.client.sse import sse_client
-
-import os 
-import asyncio
-
+import os
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langgraph.prebuilt import create_react_agent
 from templates_infracost import prompt_template_agent
@@ -13,12 +10,31 @@ from langchain.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from server_infracost_sse import reset_result_file
 from langchain_core.tracers.context import tracing_v2_enabled
-
 import json
 import streamlit as st
-
 from typing import List, Dict
+from log_color import ColorFormatter 
+import logging
+import sys
+from log_color import ColorFormatter
 
+logger = logging.getLogger(__name__)
+
+def configure_terminal_logger():
+    """Configures a console logger with a color formatter, and clears existing handlers."""
+    logging.getLogger().handlers.clear()
+    log_level_str = os.environ.get("LOG_LEVEL", "INFO").upper()
+    log_level = getattr(logging, log_level_str, logging.INFO)
+    root_logger = logging.getLogger()
+    root_logger.setLevel(log_level)
+    console_handler = logging.StreamHandler(sys.stdout)
+    formatter = ColorFormatter('%(asctime)s - %(levelname)s - %(message)s')
+    console_handler.setFormatter(formatter)
+    root_logger.addHandler(console_handler)
+    for name in ["uvicorn", "uvicorn.error", "uvicorn.access", "werkzeug", "asyncio"]:
+        logging.getLogger(name).handlers.clear()
+
+configure_terminal_logger()
 
 aws_all_distinct_memory_instances = ['0.5 GiB', '1 GiB', '2 GiB', '3.75 GiB', '4 GiB', '5.25 GiB', '6 GiB', 
                                  '7 GiB', '7.5 GiB', '8 GiB', '10.5 GiB', '12 GiB', '15 GiB', '15.25 GiB', 
@@ -28,7 +44,7 @@ aws_all_distinct_memory_instances = ['0.5 GiB', '1 GiB', '2 GiB', '3.75 GiB', '4
                                  '512 GiB', '576 GiB', '732 GiB', '768 GiB', '976 GiB', '1024 GiB', '1152 GiB', 
                                  '1536 GiB', '1952 GiB', '2048 GiB', '3072 GiB', '3904 GiB', '4096 GiB', '6144 GiB', 
                                  '8192 GiB', '9216 GiB', '12288 GiB', '16384 GiB', '18432 GiB', '24576 GiB', 
-                                 '32768 GiB' ] 
+                                 '32768 GiB' ]
 aws_distinct_vcpu_instances = [
   '1', '2', '4', '8', '12', '16', '20', '24', '32', '36', '40', '48', '64',
   '72', '96', '128', '192', '224', '448', '896'
@@ -43,7 +59,6 @@ aws_main_regions_code_instance =  ['eu-south-2', 'il-central-1', 'us-west-1', 'u
                           'eu-west-1', 'ca-central-1','ap-southeast-4','ap-southeast-5','cn-north-1'] 
 
 #For Azure
-
 all_distinct_memory_instances = [
   '448', '160', '256', '16', '84', '7', '168', '640', '112', '336', '2', '32', '3892', '512', '28', 
   '1800', '456', '875', '252', '504', '11400', '5700', '768', '208', '974', '1008', '14', '96', '1850', 
@@ -65,8 +80,7 @@ main_regions_code_instance =  ['sgxsingapore1', 'eastus2', 'swedensouth', 'switz
                                   'westus3', 'eastus2euap', 'taiwannorthwest', 'canadaeast', 'norwayeast', 'brazilsoutheast', 
                                   'attdetroit1', 'ukwest', 'attatlanta1', 'uaecentral', 'polandcentral', 'usgovvirginia', 
                                   'eastus', 'swedencentral', 'brazilsouth', 'chilecentral', 'norwaywest', 'spaincentral', 
-                                  'israelnorthwest', 'westus'] 
-
+                                  'israelnorthwest', 'westus']
 
 def write_results_text_process_user_query_async(message_user: str,name_tool: str, args_graph_queries: List[str],final_response: str):
     header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
@@ -80,7 +94,6 @@ def write_results_text_process_user_query_async(message_user: str,name_tool: str
             f.write(header)
         f.write(line)
 
-
 def write_results_text_generate_cartesian_queries(message_user: str,name_tool: str, args_graph_queries: List[str], args_parameters: Dict[str, List[str]] ,final_response: str):
     header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
     line = f"{message_user} | {name_tool} | {args_graph_queries},{args_parameters} | {final_response} \n"
@@ -93,26 +106,28 @@ def write_results_text_generate_cartesian_queries(message_user: str,name_tool: s
             f.write(header)
         f.write(line)
 
-
 async def ask_cloud_service_question(natural_prompt: str,provider: str):
     server_url = "http://localhost:8001/sse"
-    print(f"Connecting to SSE server at {server_url}...")
+
+    logger.info(f"Connecting to SSE server at {server_url}...") 
 
     os.environ["OPENAI_API_KEY"] = st.session_state.get("openai_key", "")
     os.environ["GOOGLE_API_KEY"] = st.session_state.get("google_key", "")
-    os.environ["LANGCHAIN_API_KEY"] = st.session_state.get("langsmith_key", "")
+    os.environ["LANGSMITH_API_KEY"] = st.session_state.get("langsmith_key", "")
+    os.environ["LANGSMITH_PROJECT"] = st.session_state.get("langsmith_name_project", "")
 
-    project_name = "my-infracost-evaluation"
+    project_name = os.environ["LANGSMITH_PROJECT"]
     with tracing_v2_enabled(project_name): 
         # Connexion SSE
         async with sse_client(url=server_url) as streams:
             async with ClientSession(*streams) as session:
                 await session.initialize()
-                print("\n=== Traitement des requêtes en cours ===")
+                logger.info("\n=== Processing requests... ===") 
 
                 # Import all tools 
                 tools = await load_mcp_tools(session)
-                print("Tools chargés :", [tool.name for tool in tools])
+
+                logger.info("Tools loaded: %s", [tool.name for tool in tools]) 
 
                 # Generate prompt template agent
                 prompt_agent = PromptTemplate(
@@ -138,12 +153,13 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                 )
 
                 if provider == "gpt":
-                    print("EXECUTE AGENT GPT 4o")
+
+                    logger.info("Executing GPT 4o Agent") 
                     agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
                 
-
                 elif provider == "gemini":
-                    print("EXECUTE GEMINI 2.5 FLASH")
+                    logger.info("Executing GEMINI 2.5 FLASH Agent") 
+
                     llm = ChatGoogleGenerativeAI(
                     model="gemini-2.5-flash",  # Correct model Gemini for new call tool
                     #model="gemini-2.0-flash"
@@ -158,110 +174,84 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                 #Reset results file providing API Infracost
                 reset_result_file() 
 
-                #Abort after one tool call
-                first_tool_call_done = False
-                while not first_tool_call_done: 
-                    try:
-                        agent_input = {
-                            "messages": HumanMessage(content=natural_prompt),
-                            "database_schema": display_schema,
-                            "all_distinct_memory_instances": all_distinct_memory_instances,
-                            "distinct_vcpu_instances": distinct_vcpu_instances,
-                            "main_regions_code_instance": main_regions_code_instance
-                        }
-                    
-                        #1. Thinking (Analyse prompt + data contextualisation)
-                        response = await agent.ainvoke(agent_input)
-                        conversation_history.extend(response["messages"])
-                        print("\n=== Thinking ===")
-                        print(conversation_history)
+                try:
+                    #One time of execution
+                    agent_input = {
+                        "messages": HumanMessage(content=natural_prompt),
+                        "database_schema": display_schema,
+                        "azure_memory_list":all_distinct_memory_instances, #For Azure
+                        "azure_vcpu_list":distinct_vcpu_instances,
+                        "azure_region_list":main_regions_code_instance,
+                        "aws_memory_list":aws_all_distinct_memory_instances, #For Aws
+                        "aws_vcpu_list":aws_distinct_vcpu_instances,
+                        "aws_region_list":aws_main_regions_code_instance,
+                    }
+            
+                    #1. Thinking (Analyse prompt + data contextualisation)
+                    logger.debug(f"Agent input: {agent_input}")
+                    response = await agent.ainvoke(agent_input)
+                    conversation_history.extend(response["messages"])
 
-                        for message in response["messages"]:
-                            if isinstance(message, AIMessage):
-                                if message.tool_calls:
+                    logger.debug("\n=== Thinking ===") 
+                    logger.debug(conversation_history)
 
-                                    #2. Call a tool 
-                                    print("\n=== AGENT Tool Call ===")
-                                    tool_messages = []
-                                    for tool_call in message.tool_calls:
-                                        tool_name = tool_call["name"]
-                                        tool_args = tool_call["args"]
-                                        tool_call_id = tool_call["id"]
+                    for message in response["messages"]:
+                        if isinstance(message, AIMessage):
+                            if message.tool_calls:
 
-                                        print(f"Call tools name: {tool_name}")
-                                        print(f"Args: {tool_args}")
+                                #2. Call a tool 
+                                print("\n=== AGENT Tool Call ===")
+                                for tool_call in message.tool_calls:
+                                    tool_name = tool_call["name"]
+                                    tool_args = tool_call["args"]
 
-                                        all_tool_calls.append(tool_args)
+                                    logger.info(f"Call tool name: {tool_name}") 
+                                    logger.debug(f"Args: {tool_args}")
 
-                                        #Wait for result
-                                        tool_messages.append(ToolMessage(content=tool_args,tool_call_id=tool_call_id))
+                                    all_tool_calls.append(tool_args)
 
-                                    # Feed the full conversation history and can continue reasoning after call tool
-                                    conversation_history.extend(tool_messages)
-                                    print("\n=== Reasoning after call tools ===")
-                                    print(conversation_history)
+                            # Return final answer
+                            elif message.content:
+                                final_response = message.content
+                                logger.info("\n=== AGENT FINAL RESPONSE ===") 
+                                logger.info(final_response)
+                                convert_to_json_response = json.dumps(final_response)
 
-                                    first_tool_call_done = True
+                                try:
+                                    if all_tool_calls and tool_name == "generate_cartesian_queries":
+                                        merged_templates = []
+                                        merged_params = {}
 
-                                # Return final answer
-                                elif message.content:
-                                    final_response = message.content
-                                    print("\n=== AGENT FINAL RESPONSE ===")
-                                    print(final_response)
-                                    convert_to_json_response = json.dumps(final_response)
+                                        for call in all_tool_calls:
+                                            merged_templates.extend(call.get("graphql_templates", []))
 
-                                    #Write history
-                                    try:
-                                        if all_tool_calls and tool_name == "generate_cartesian_queries":
-                                            # Fusionner tous les graphql_templates et param_values
-                                            merged_templates = []
-                                            merged_params = {}
+                                            for key, values in call.get("param_values", {}).items():
+                                                merged_params.setdefault(key, []).extend(values)
 
-                                            for call in all_tool_calls:
-                                                merged_templates.extend(call.get("graphql_templates", []))
+                                        write_results_text_generate_cartesian_queries(
+                                            natural_prompt,
+                                            tool_name,
+                                            merged_templates,
+                                            merged_params,
+                                            convert_to_json_response
+                                        )
+                                    elif all_tool_calls and tool_name == "process_user_query_async":
+                                        merged_queries = []
+                                        for call in all_tool_calls:
+                                            merged_queries.extend(call.get("all_graphql_queries", []))
 
-                                                for key, values in call.get("param_values", {}).items():
-                                                    merged_params.setdefault(key, []).extend(values)
+                                        write_results_text_process_user_query_async(
+                                            natural_prompt,
+                                            tool_name,
+                                            merged_queries,
+                                            convert_to_json_response
+                                        )
+                                except Exception:
+                                    pass
+                                return final_response
 
-                                            write_results_text_generate_cartesian_queries(
-                                                natural_prompt,
-                                                tool_name,
-                                                merged_templates,
-                                                merged_params,
-                                                convert_to_json_response
-                                            )
-                                        #If user not specify a range memory or vcpu
-                                        elif all_tool_calls and tool_name == "process_user_query_async":
-                                            merged_queries = []
-                                            for call in all_tool_calls:
-                                                merged_queries.extend(call.get("all_graphql_queries", []))
+                        elif isinstance(message, ToolMessage):
+                            logger.info(f"TOOL OUTPUT (from {message.name}): {message.content}") 
 
-                                            write_results_text_process_user_query_async(
-                                                natural_prompt,
-                                                tool_name,
-                                                merged_queries,
-                                                convert_to_json_response
-                                            )
-                                    except Exception:
-                                        pass
-
-                                    # Write all results to Streamlit
-                                    return final_response
-
-                            elif isinstance(message, ToolMessage):
-                                print(f"TOOL OUTPUT (from {message.name}): {message.content}")
-
-                    except Exception as e:
-                        print("Error execution Agent: {e}")
-                    
-
-if __name__ == "__main__":
-    print("Launching MCP Server via SSE...")
-    try:
-        asyncio.run(ask_cloud_service_question()) 
-    except KeyboardInterrupt:
-        print("\nMCP Server (SSE) stopped by user.")
-    except Exception as e:
-        print(f"MCP Server (SSE) encountered an error: {e}")
-    finally:
-        print("MCP Server (SSE) process exiting.")
+                except Exception as e:
+                    logger.error(f"Error executing Agent: {e}")

@@ -21,37 +21,40 @@ def initialize_session():
     if "last_response" not in st.session_state:
         st.session_state.last_response = None
 
-
 def clear_history_file():
     if os.path.exists(FILE_PATH):
         with open(FILE_PATH, "w", encoding="utf-8"):
             pass
-
 
 # ========================
 # SIDEBAR
 # ========================
 def show_sidebar():
     with st.sidebar:
-        st.header("🔐 API Configuration")
-        st.markdown("**Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.**")
+        st.header("🔐 Configuration")
 
         #Automatically loading API keys from .env
         default_openai = os.environ.get("OPENAI_API_KEY", "")
         default_gemini = os.environ.get("GOOGLE_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
-        default_langsmith = os.environ.get("LANGCHAIN_API_KEY", "")
+        default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
+        default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
 
-
+        st.subheader("API Keys")
+        st.markdown("Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.")
         openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
         gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="google_key")
         infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
+
+        st.subheader("LangSmith Configuration")
+        langsmith_name_project = st.text_input("LangSmith Project", value=default_project_langsmith, key="langsmith_name_project")
         langsmith_key = st.text_input("LangSmith API Key", value=default_langsmith, type="password", key="langsmith_key")
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
-        st.session_state["LANGCHAIN_API_KEY"] = langsmith_key
+        st.session_state["LANGSMITH_API_KEY"] = langsmith_key
+        st.session_state["LANGSMITH_PROJECT"] = langsmith_name_project
                 
         st.header("Tool Call and Response History")
         st.button("📝 Show/Hide tool history", on_click=toggle_history)
@@ -71,6 +74,13 @@ def toggle_history():
 # GESTION DE L’HISTORIQUE
 # ========================
 import re
+from graphql import parse, print_ast
+
+def format_graphql(query: str) -> str:
+    try:
+        return print_ast(parse(query))
+    except Exception:
+        return query  
 
 def parse_line(line):
     try:
@@ -87,6 +97,8 @@ def parse_line(line):
         }
     except Exception:
         return None
+
+import textwrap
 
 def display_history():
     st.subheader("🕓 History of tool results")
@@ -143,14 +155,25 @@ def display_history():
             if tool_name == "process_user_query_async":
                 st.markdown("**Parameter 1: GraphQL Query**")
                 if isinstance(parsed_calls, list):
-                    st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
+                    for idx, gql_query in enumerate(parsed_calls):
+                        gql_query = textwrap.dedent(str(gql_query)).strip()
+                        st.markdown(f"**GraphQL Query #{idx+1}:**")
+                        st.code(gql_query, language="graphql")
+                    #st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
 
             elif tool_name == "generate_cartesian_queries":
                 st.markdown("**Parameter 1: GraphQL Template**  \n**Parameter 2: Parameters**")
                 if isinstance(parsed_calls, list) and len(parsed_calls) == 2:
                     queries, params = parsed_calls
-                    st.text_area("GraphQL Template", value=str(queries), height=180, key=f"query_{i}")
-                    st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
+                    if isinstance(queries, list):
+                        for idx, gql_query in enumerate(queries):
+                            gql_query = textwrap.dedent(str(gql_query)).strip()
+                            st.markdown(f"**GraphQL Query #{idx+1}:**")
+                            st.code(gql_query, language="graphql")
+
+                    #st.text_area("GraphQL Template", value=str(queries), height=180, key=f"query_{i}")
+                    st.code(params, language="json")
+                    #st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
     
             # FINAL RESPONSE
             st.markdown("#### ✅ Final Response")
@@ -165,7 +188,6 @@ def display_history():
             # Affichage dans un bloc scrollable
             st.text_area("Final response", value=final_display, height=300, disabled=False, key=f"final_response_{i}")
 
-
 # ========================
 # INTERFACE STREAMLIT
 # ========================
@@ -175,16 +197,16 @@ load_dotenv()
 
 st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
-st.title("🤖 AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
+st.title("AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
 
 # User instructions
-st.subheader("Discovery and selection of cloud services from user requirements defined in natural language.")
+st.subheader("❓ Discovery and Selection of Cloud Services from User Requirements Defined in Natural Language")
 # Result 
 st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
 
 # HTML styling for tighter and clearer layout
-st.markdown(
+st.html(
     """
     <style>
     .card {
@@ -221,11 +243,33 @@ st.markdown(
         <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m1.medium reserved instance applied</p>
         <p><strong>Storage:</strong> 1 x 410 SSD</p>
     </div>
-    """,
-    unsafe_allow_html=True
+    """
 )
 
-st.header("Query Cloud Pricing API")
+st.subheader("💡 Filter by Purchase Options")
+
+st.markdown("""
+You can filter your search by selecting the **purchase options** offered by **AWS** or **Azure**.  
+This will adjust the pricing of cloud instances depending on your needs for flexibility, cost, and availability.
+            
+**AWS Options:**  
+- `on_demand` → Flexible choice. Pay only for what you use, with no long-term commitment.  
+- `reserved` → Cost-effective for steady workloads. Commit for 1 or 3 years to get lower prices.  
+- `spot` → Lowest-cost option. Use unused capacity at a discount, but the instance can be interrupted at any time.  
+
+**Azure Options:**  
+- `Low Priority` → Lower-cost option for non-critical or batch workloads. Instances may be interrupted when capacity is needed elsewhere.  
+- `Reservation` → Best for predictable workloads. Commit for 1 or 3 years and benefit from reduced rates.  
+- `Spot` → Very cost-efficient. Access unused capacity at reduced prices, but availability is not guaranteed.  
+
+**Example search:**  
+*"Show me AWS **reserved** instances in Tokyo with 2 vCPUs and 8 GiB of RAM."*  
+
+The system will return only the results that match the **reserved** option for AWS.
+""")
+
+st.header("🤖 Query Cloud Pricing API")
+
 provider = st.radio("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
 provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as parameter
 
@@ -236,6 +280,16 @@ exemple_questions = [
     "Retrieve all t3.small instances from AWS provider in Canada",
     "Get AWS instances available in San Francisco  with Windows OS, where vCPUs "
     "are between 1 and 2, and memory is between 2 GiB and 4 GiB",
+    "Show me Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London.",
+    "Give me the Azure VMs available in Paris with between 2 and 4 CPUs and between 8 and 16 GB of RAM.",
+    "List Azure instances in Canada Central with 8-16 vCPUs and 16-32 GiB of RAM",
+    "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RA.",
+    "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
+    "Show Azure low priority or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
+    "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
+    "Find AWS spot and Azure low priority instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
+    "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
+    "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years."
 ]
 
 selected_question = st.selectbox(
@@ -250,8 +304,6 @@ user_input = st.text_input(
     placeholder = "Enter your question...",
     value = input_value
 )
-
-
 
 if st.button("Send") and user_input:
     try:
@@ -281,8 +333,3 @@ if st.button("Send") and user_input:
         st.write("An error occurred: Please include an API key for either OpenAI or Gemini, along with your Infracost API key.")
 
 show_sidebar()
-
-
-
-
-
