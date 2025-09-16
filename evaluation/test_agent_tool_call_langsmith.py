@@ -13,7 +13,7 @@ from langgraph.prebuilt import create_react_agent
 from streamlit.server_infracost_sse import reset_result_file
 import os
 import requests
-
+from collections import Counter
 
 load_dotenv()
 
@@ -40,7 +40,7 @@ expected_tool_calls = [
     ["generate_cartesian_queries"],
     [],
     ["generate_cartesian_queries","generate_cartesian_queries"],  #AWS + Azure = 2 calls tools
-    ["process_user_query_async"],
+    ["process_user_query_async","process_user_query_async"], #Two regions with 2 calls tools
     ["process_user_query_async"],
     [],
     ["generate_cartesian_queries"], 
@@ -94,6 +94,46 @@ main_regions_code_instance =  ['sgxsingapore1', 'eastus2', 'swedensouth', 'switz
                                   'eastus', 'swedencentral', 'brazilsouth', 'chilecentral', 'norwaywest', 'spaincentral', 
                                   'israelnorthwest', 'westus'] 
 
+NAME_OUTPUT_FILE = "../streamlit/results_output_request_infracost.json"
+
+
+def compute_metrics(y_true_list, y_pred_list, all_labels):
+    """
+    Calcule précision, rappel et F1 en tenant compte des MULTIPLICITÉS
+    """
+    y_true_counter = Counter(y_true_list)
+    y_pred_counter = Counter(y_pred_list)
+
+    # Pour sklearn, il faut du binaire → on étend en répétant
+    expanded_true = []
+    expanded_pred = []
+
+    for label, count in y_true_counter.items():
+        expanded_true.extend([label] * count)
+    for label, count in y_pred_counter.items():
+        expanded_pred.extend([label] * count)
+
+    # Convertir en vecteur binaire multi-hot aligné
+    y_true_expanded = []
+    y_pred_expanded = []
+    for label in all_labels:
+        true_count = y_true_counter[label]
+        pred_count = y_pred_counter[label]
+        # On ajoute min(true_count, pred_count) pour l’intersection
+        y_true_expanded.extend([1] * true_count)
+        y_pred_expanded.extend([1] * pred_count)
+
+    # Mais sklearn attend des binaires alignés → simplifions:
+    # Ici, precision/recall calculés manuellement:
+    tp = sum((y_true_counter & y_pred_counter).values())  # intersection multiset
+    fp = sum((y_pred_counter - y_true_counter).values())
+    fn = sum((y_true_counter - y_pred_counter).values())
+
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1 = (2 * precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
+
+    return precision, recall, f1
 
 @pytest.mark.asyncio
 @pytest.mark.langsmith
@@ -141,9 +181,10 @@ async def test_agent_tool_calls(prompt, expected_tools):
 
             print("EXECUTE AGENT GPT 4o")
             agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent("openai:gpt-4o-mini", tools=tools, prompt=prompt_agent)
 
             conversation_history = []
-            reset_result_file() 
+            reset_result_file(NAME_OUTPUT_FILE) 
 
             result_tools = []
             
@@ -163,7 +204,7 @@ async def test_agent_tool_calls(prompt, expected_tools):
                 for message in result["messages"]:
                     if isinstance(message, AIMessage):
                         if message.tool_calls:
-                            print("Appel tool VALIDE")
+                            print("VALIDATION CALL TOOL")
                             #2. Call a tool 
                             for tool_call in message.tool_calls:
                                 result_tools.append(tool_call["name"])
@@ -173,14 +214,31 @@ async def test_agent_tool_calls(prompt, expected_tools):
                 result_tools = []
 
 
-            success = result_tools == expected_tools
-            print(f"Résultat attendu: {expected_tools}, obtenu: {result_tools}")
+            #success = result_tools == expected_tools
 
-            # ✅ Envoi direct à Langsmith
+            all_labels = ["process_user_query_async", "generate_cartesian_queries"]
+
+            precision, recall, f1 = compute_metrics(expected_tools, result_tools, all_labels)
+
+            print(f"Résultat attendu: {expected_tools}, obtenu: {result_tools}")
+            print(f"Metrics for prompt: {prompt}")
+            print(f"Precision={precision:.2f}, Recall={recall:.2f}, F1={f1:.2f}")
+
+            # ✅ Log vers Langsmith
             t.log_outputs({
                 "prompt": prompt,
-                "expected_tool_call": expected_tools, 
+                "expected_tool_call": expected_tools,
                 "executed_tool_call": result_tools,
-                "success": success
+                "precision": precision,
+                "recall": recall,
+                "f1": f1
             })
+
+            # # ✅ Envoi direct à Langsmith
+            # t.log_outputs({
+            #     "prompt": prompt,
+            #     "expected_tool_call": expected_tools, 
+            #     "executed_tool_call": result_tools,
+            #     "success": success
+            # })
     
