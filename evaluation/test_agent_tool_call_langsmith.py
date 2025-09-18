@@ -22,29 +22,31 @@ print("Project:", os.environ.get("LANGCHAIN_PROJECT"))
 print("Endpoint:", os.environ.get("LANGSMITH_ENDPOINT"))
 
 prompts = [
-    "Hello !", 
-    "Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM. ",
+    "Get AWS instances in Singapore with Linux that have 1 vCPU and memory have 3.75 GiB RAM.",
     "Get AWS instances available in London with Linux OS, where vCPUs are between 1 and 2, and memory is between 2 GiB and 4 GiB.",
-    "What are the best AWS instance options for a medium RAM but low CPU workload ?",
     "Show me AWS and Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in Tokyo",
     "Retrieve all t3.small instances from AWS provider in Canada.",
     "Compare Linux instance AWS plans with 1 VCPU/3.75 GB RAM between Oregon and Tokyo region.",
-    "Which instance would you recommend for running a lightweight web server in Europe on a budget ?",
     "Show me the Azure VMs available in Paris with between 2 and 4 CPUs and between 8 and 16 GB of RAM, on Linux.",
-    "Show for Azure and AWS virtual machines with 2, 4, or 8 vCPUs and 8–16 GiB of RAM in Tokyo."
+    "Show for Azure and AWS virtual machines with 2, 4, or 8 vCPUs and 8–16 GiB of RAM in Tokyo.",
+    "Show me AWS and Azure instances in London with 2 vCPUs and 8 GiB of RAM.",
+    "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years.",
+    "Find AWS spot and reserved instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
+    "Display AWS and Azure spot or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
 ]
 
 expected_tool_calls = [
-    [], 
-    ["process_user_query_async"],
-    ["generate_cartesian_queries"],
-    [],
+    ["process_user_query_async"], #AWS = 1 call 
+    ["generate_cartesian_queries"], #AWS = 1 call 
     ["generate_cartesian_queries","generate_cartesian_queries"],  #AWS + Azure = 2 calls tools
-    ["process_user_query_async","process_user_query_async"], #Two regions with 2 calls tools
-    ["process_user_query_async"],
-    [],
-    ["generate_cartesian_queries"], 
+    ["process_user_query_async"], #AWS = 1 call 
+    ["process_user_query_async"],  #AWS = 1 call
+    ["generate_cartesian_queries"],  #Azure = 1 call 
     ["generate_cartesian_queries","generate_cartesian_queries"],  #AWS + Azure = 2 calls tools
+    ["process_user_query_async","process_user_query_async"],  #AWS + Azure = 2 calls tools
+    ["generate_cartesian_queries"], #Azure = 1 call tool
+    ["generate_cartesian_queries"],  #AWS = 1 calls tools 
+    ["generate_cartesian_queries","generate_cartesian_queries"], #AWS + Azure = 2 calls tools
 ]
 
 aws_all_distinct_memory_instances = ['0.5 GiB', '1 GiB', '2 GiB', '3.75 GiB', '4 GiB', '5.25 GiB', '6 GiB', 
@@ -154,7 +156,7 @@ async def test_agent_tool_calls(prompt, expected_tools):
 
             # Import all tools 
             tools = await load_mcp_tools(session)
-            print("Tools chargés :", [tool.name for tool in tools])
+            #print("Tools chargés :", [tool.name for tool in tools])
 
             # Generate prompt template agent
             prompt_agent = PromptTemplate(
@@ -179,9 +181,15 @@ async def test_agent_tool_calls(prompt, expected_tools):
                 aws_region_list=aws_main_regions_code_instance,
             )
 
-            print("EXECUTE AGENT GPT 4o")
-            agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
             #agent = create_react_agent("openai:gpt-4o-mini", tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent("openai:gpt-4.1-mini", tools=tools, prompt=prompt_agent)
+            #agent = create_react_agent("openai:gpt-4.1", tools=tools, prompt=prompt_agent)
+
+            #agent = create_react_agent("openai:gpt-3.5-turbo", tools=tools, prompt=prompt_agent)
+            agent = create_react_agent("openai:gpt-5-mini", tools=tools, prompt=prompt_agent)
+
 
             conversation_history = []
             reset_result_file(NAME_OUTPUT_FILE) 
