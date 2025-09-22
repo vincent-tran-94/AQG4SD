@@ -262,7 +262,7 @@ This will adjust the pricing of cloud instances depending on your needs for flex
 - `spot` → Lowest-cost option. Use unused capacity at a discount, but the instance can be interrupted at any time.  
 
 **Azure Options:**  
-- `Low Priority` → Lower-cost option for non-critical or batch workloads. Instances may be interrupted when capacity is needed elsewhere.  
+- `Consumption` →  Pay-as-you-go model. Ideal for flexibility when you don’t want long-term commitments.   
 - `Reservation` → Best for predictable workloads. Commit for 1 or 3 years and benefit from reduced rates.  
 - `Spot` → Very cost-efficient. Access unused capacity at reduced prices, but availability is not guaranteed.  
 
@@ -289,9 +289,9 @@ exemple_questions = [
     "List Azure instances in Canada Central with 8-16 vCPUs and 16-32 GiB of RAM",
     "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RA.",
     "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
-    "Show Azure low priority or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
+    "Show Azure consumption or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
     "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
-    "Find AWS spot and Azure low priority instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
+    "Find AWS spot and Azure Consumption instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
     "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
     "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years."
 ]
