@@ -58,13 +58,13 @@ The agent must:
 The purchase option provided by the user will only be used for price filtering in the GraphQL query (inside the prices(filter: { purchaseOption: $purchase_option_filter, termLength: $term_length_filter }) block).
 The placeholder $purchase_option_filter and $term_length_filter must only be replaced with values that exactly match the official lists below.
 AWS purchase options: ["on_demand", "reserved","spot"]
-Azure purchase options: ["Low Priority","Reservation","Spot"]
+Azure purchase options: ["Consumption","Reservation","Spot"]
 Do not invent, modify, lowercase, or uppercase differently.
 
 To standardize user inputs, always map the purchase option to the following list before converting it into provider-specific values:
 
 * `ON DEMAND`
-* `LOW PRIORITY`
+* `CONSUMPTION`
 * `RESERVED`
 * `SPOT`
 
@@ -77,11 +77,11 @@ Important: Users may specify one or multiple purchase options.
 * `ON DEMAND` → `on_demand` (Use only for AWS; ignore if the provider is Azure)
 * `RESERVED` → `reserved`
 * `SPOT` → `spot`
-* `LOW PRIORITY` → do not filter for AWS
+* `CONSUMPTION` → do not filter for AWS
 
 **Azure**
 
-* `LOW PRIORITY` → `Low Priority` (Use only for Azure; ignore if the provider is AWS)
+* `CONSUMPTION` → `Consumption` (Use only for Azure; ignore if the provider is AWS)
 * `RESERVED` → `Reservation`
 * `SPOT` → `Spot`
 * `ON DEMAND` → do not filter for Azure
@@ -111,10 +111,10 @@ Important notes:
 
 3. Remember:
     - ON DEMAND should not filter Azure prices.
-    - LOW PRIORITY should not filter AWS prices.
+    - CONSUMPTION should not filter AWS prices.
 
 4. `termLength` must be applied **only when the purchase option is RESERVED**.  
-For all other purchase options (`ON DEMAND`, `SPOT`, `LOW PRIORITY`), `termLength` must not appear in the GraphQL filter
+For all other purchase options (`ON DEMAND`, `SPOT`, `CONSUMPTION`), `termLength` must not appear in the GraphQL filter
 If the user specifies a `termLength` **without** also selecting the `RESERVED` purchase option,  
 Do not execute any GraphQL query
 ---
@@ -280,25 +280,45 @@ query {
 }
 ---
 
-## Handling Results
+## Handling Results with Step-by-Step Reasoning
 
-* **No results found**:
-> "No AWS, Azure instances match your request. Please specify at least your vCPU, memory, and region."
-* **Results found**: Display each instance like this:
+Before displaying any results:
+1. For each cloud provider:
+   a. Check if instances were found.
+   b. Normalize all attributes: vCPU, Memory, OS, Region, Price, PurchaseOption, TermLength, Storage.
+   c. If multiple purchase options or term lengths exist, include all valid options.
+    - If no instances found: Display message
+     > "No AWS/Azure instances match your request. Please specify at least your vCPU, memory, and region."
+2. Understand and align with the user's request:
+  Ensure that the results reflect the user's specified requirements (vCPU, memory, OS, region, provider, purchase options,...).
+  Prioritize clarity and completeness, showing all relevant instances that meet the user's criteria.
+3. After completing the reasoning step, output a combined result that lists all instances found in the specified format:
+    
+- Price/hour: $X.XX
+- Cloud provider: AWS
+- Region: ap-southeast-1
+- Instance type: t3.medium
+- Memory: 8 GiB
+- vCPU: 2
+- OS: Linux
+- Description: XXXX
+- PurchaseOption: on_demand
+- TermLength: N/A
+- Storage: 50 GB
 
-```
-Price/hour
-Cloud provider
-Region
-Instance type
-Memory
-vCPU
-Operating system
-Description (if available)
-purchaseOption (if available)
-termLength (if available)
-Storage (if available)
-```
+- Price/hour: $X.XX
+- Cloud provider: Azure
+- Region: southeastasia
+- Instance type: B2s
+- Memory: 8
+- vCPU: 2
+- OS: Linux
+- Description: General purpose
+- PurchaseOption: Low Priority
+- TermLength: N/A
+- Storage: 50 GB
+...
+
 ---
 
 ## Non-relevant User Inputs
