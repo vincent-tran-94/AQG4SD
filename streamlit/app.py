@@ -287,7 +287,7 @@ exemple_questions = [
     "Show me Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London.",
     "Give me the Azure VMs available in Paris with between 2 and 4 CPUs and between 8 and 16 GB of RAM.",
     "List Azure instances in Canada Central with 8-16 vCPUs and 16-32 GiB of RAM",
-    "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RA.",
+    "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RAM.",
     "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
     "Show Azure consumption or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
     "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
