@@ -314,7 +314,7 @@ Before displaying any results:
 - vCPU: 2
 - OS: Linux
 - Description: General purpose
-- PurchaseOption: Low Priority
+- PurchaseOption: Consumption
 - TermLength: N/A
 - Storage: 50 GB
 ...
