@@ -134,13 +134,13 @@ async def test_agent_tool_calls(prompt, expected_tools):
             print("\n=== Traitement des requêtes en cours ===")
             tools = await load_mcp_tools(session)
             #print("Tools chargés :", [tool.name for tool in tools])
-            old_schema = get_schema()
+            #old_schema = get_schema()
             prompt_agent = PromptTemplate(
                 template=prompt_template_agent,
                 input_variables=["database_schema", "azure_memory_list", "azure_vcpu_list", "azure_region_list", "aws_memory_list", "aws_vcpu_list", "aws_region_list"],
                 template_format="jinja2"
             ).format(
-                database_schema=old_schema, #Ancien schema or new schema
+                database_schema=display_schema, #Ancien schema or new schema
                 azure_memory_list=all_distinct_memory_instances,
                 azure_vcpu_list=distinct_vcpu_instances,
                 azure_region_list=main_regions_code_instance,
@@ -161,7 +161,7 @@ async def test_agent_tool_calls(prompt, expected_tools):
             try: 
                 agent_input = {
                     "messages": HumanMessage(content=prompt),
-                    "database_schema": old_schema, #Ancien schema or new schema
+                    "database_schema": display_schema, #Ancien schema or new schema
                     "azure_memory_list":all_distinct_memory_instances,
                     "azure_vcpu_list":distinct_vcpu_instances,
                     "azure_region_list":main_regions_code_instance,
