@@ -6,6 +6,8 @@ import os
 import ast
 import requests
 from dotenv import load_dotenv
+from schema_infracost import display_schema
+from old_schema_infracost import get_schema
 
 FILE_PATH = "results_history.txt"
 
@@ -274,8 +276,17 @@ The system will return only the results that match the **reserved** option for A
 
 st.header("🤖 Query Cloud Pricing API")
 
-provider = st.radio("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
-provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as parameter
+provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash"])
+if provider == "GPT-4o (SDL)":
+    provider_choice = "GPT-4o"
+    schema_choice = display_schema
+elif provider == "GPT-4o-mini (Schema Instropection)":
+    provider_choice = "GPT-4o-mini"
+    schema_choice = get_schema()
+elif provider == "Gemini 2.5 Flash":
+    provider_choice = "gemini"
+    schema_choice = display_schema
+
 
 exemple_questions = [
     "Select a sample question...",
@@ -312,13 +323,14 @@ user_input = st.text_input(
 if st.button("Send") and user_input:
     try:
         if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
-            if (st.session_state["OPENAI_API_KEY"] and provider_choice == "gpt") or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
+            if (st.session_state["OPENAI_API_KEY"] and (provider_choice == "GPT-4o") or (provider_choice == "GPT-4o-mini")) or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
                 response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
                 with st.spinner("Processing..."):
                     response = asyncio.run(
                         ask_cloud_service_question(
                             user_input,
-                            provider=provider_choice
+                            provider=provider_choice,
+                            schema_choice=schema_choice
                         )
                     )
                     st.session_state.last_response = response
