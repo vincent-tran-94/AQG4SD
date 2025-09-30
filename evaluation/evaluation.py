@@ -19,7 +19,7 @@ from collections import Counter
 from langchain.callbacks.base import BaseCallbackHandler
 from typing import Any, Dict, List
 from langchain_core.outputs import LLMResult
-
+from streamlit.server_infracost_sse import reset_result_file
 
 class TokenLoggerCallback(BaseCallbackHandler):
     """
@@ -56,11 +56,9 @@ class TokenLoggerCallback(BaseCallbackHandler):
             "completion_time_sec": round(duration,2)
         })
 
-
-
 load_dotenv()
 
-print("LangChain API Key loaded?", bool(os.environ.get("LANGCHAIN_API_KEY")))
+print("LangSmith API Key loaded?", bool(os.environ.get("LANGSMITH_API_KEY")))
 print("Project:", os.environ.get("LANGCHAIN_PROJECT"))
 print("Endpoint:", os.environ.get("LANGSMITH_ENDPOINT"))
 
@@ -99,8 +97,6 @@ aws_main_regions_code_instance = ['eu-south-2', 'il-central-1', 'us-west-1', 'us
 all_distinct_memory_instances = ['448', '160', '256', '16', '84', '7', '168', '640', '112', '336', '2', '32', '3892', '512', '28', '1800', '456', '875', '252', '504', '11400', '5700', '768', '208', '974', '1008', '14', '96', '1850', '437.5', '0.75', '110', '0.5', '384', '192', '2794', '4', '1024', '432', '1344', '56', '64', '2048', '128', '672', '8', '224', '3.5', '1792', '1']
 distinct_vcpu_instances = ['20', '120', '12', '16', '832', '112', '176', '2', '6', '32', '80', '416', '48', '24', '96', '4', '104', '64', '128', '8', '1']
 main_regions_code_instance = ['sgxsingapore1', 'eastus2', 'swedensouth', 'switzerlandnorth', 'jioindiacentral', 'uknorth', 'westcentralus', 'koreacentral', 'qatarcentral', 'malaysiawest', 'japanwest', 'koreasouth', 'centralindia', 'francesouth', 'germanynorth', 'mexicocentral', 'australiaeast', 'attnewyork1', 'southafricawest', 'usgoviowa', 'usgovarizona', 'northeurope', 'indonesiacentral', 'germanywestcentral', 'italynorth', 'newzealandnorth', 'bleufrancesouth', 'switzerlandwest', 'bleufrancecentral', 'centralus', 'austriaeast', 'westus2', 'westeurope', 'southindia', 'israelcentral', 'canadacentral', 'southcentralus', 'japaneast', 'southeastasia', 'australiacentral2', 'australiasoutheast', 'francecentral', 'southafricanorth', 'attdallas1', 'uksouth', 'eastasia', 'westindia', 'jioindiawest', 'uaenorth', 'northcentralus', 'australiacentral', 'westus3', 'eastus2euap', 'taiwannorthwest', 'canadaeast', 'norwayeast', 'brazilsoutheast', 'attdetroit1', 'ukwest', 'attatlanta1', 'uaecentral', 'polandcentral', 'usgovvirginia', 'eastus', 'swedencentral', 'brazilsouth', 'chilecentral', 'norwaywest', 'spaincentral', 'israelnorthwest', 'westus'] 
-
-NAME_OUTPUT_FILE = "../streamlit/results_output_request_infracost.json"
 
 def compute_metrics(y_true_list, y_pred_list):
     """Calcule précision, rappel et F1 en tenant compte des MULTIPLICITÉS"""
@@ -155,7 +151,8 @@ async def test_agent_tool_calls(prompt, expected_tools):
             
             token_logger = TokenLoggerCallback()
 
-            reset_result_file(NAME_OUTPUT_FILE) 
+            NAME_OUTPUT_FILE = "results_output_request_infracost.json"
+            reset_result_file(NAME_OUTPUT_FILE)
             result_tools = []
             
             try: 
@@ -195,7 +192,7 @@ async def test_agent_tool_calls(prompt, expected_tools):
             print(f"Résultat attendu: {expected_tools}, obtenu: {result_tools}")
             print(f"Metrics for prompt: {prompt}")
             print(f"Precision={precision:.2f}, Recall={recall:.2f}, F1={f1:.2f}")
-            print(f"TP={tp}, FP={fp}, F1={fn}")
+            print(f"TP={tp}, FP={fp}, FN={fn}")
             print(f"Total execution time (sec): {total_execution_time_sec:.2f}")
             print(f"MCP request duration (sec): {mcp_request_duration_sec:.2f}")
 
