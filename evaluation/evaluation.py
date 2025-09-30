@@ -23,7 +23,7 @@ from streamlit.server_infracost_sse import reset_result_file
 
 class TokenLoggerCallback(BaseCallbackHandler):
     """
-    Callback pour enregistrer les métriques de tokens, de coût et de temps d'exécution pour chaque appel de LLM.
+    Callback to record token, cost, and execution time metrics for each LLM call.
     """
     def __init__(self):
         self.calls = []
@@ -99,7 +99,7 @@ distinct_vcpu_instances = ['20', '120', '12', '16', '832', '112', '176', '2', '6
 main_regions_code_instance = ['sgxsingapore1', 'eastus2', 'swedensouth', 'switzerlandnorth', 'jioindiacentral', 'uknorth', 'westcentralus', 'koreacentral', 'qatarcentral', 'malaysiawest', 'japanwest', 'koreasouth', 'centralindia', 'francesouth', 'germanynorth', 'mexicocentral', 'australiaeast', 'attnewyork1', 'southafricawest', 'usgoviowa', 'usgovarizona', 'northeurope', 'indonesiacentral', 'germanywestcentral', 'italynorth', 'newzealandnorth', 'bleufrancesouth', 'switzerlandwest', 'bleufrancecentral', 'centralus', 'austriaeast', 'westus2', 'westeurope', 'southindia', 'israelcentral', 'canadacentral', 'southcentralus', 'japaneast', 'southeastasia', 'australiacentral2', 'australiasoutheast', 'francecentral', 'southafricanorth', 'attdallas1', 'uksouth', 'eastasia', 'westindia', 'jioindiawest', 'uaenorth', 'northcentralus', 'australiacentral', 'westus3', 'eastus2euap', 'taiwannorthwest', 'canadaeast', 'norwayeast', 'brazilsoutheast', 'attdetroit1', 'ukwest', 'attatlanta1', 'uaecentral', 'polandcentral', 'usgovvirginia', 'eastus', 'swedencentral', 'brazilsouth', 'chilecentral', 'norwaywest', 'spaincentral', 'israelnorthwest', 'westus'] 
 
 def compute_metrics(y_true_list, y_pred_list):
-    """Calcule précision, rappel et F1 en tenant compte des MULTIPLICITÉS"""
+    """Calculates precision, recall, and F1 taking into account MULTIPLICITIES"""
     y_true_counter = Counter(y_true_list)
     y_pred_counter = Counter(y_pred_list)
     tp = sum((y_true_counter & y_pred_counter).values())
@@ -117,7 +117,7 @@ def compute_metrics(y_true_list, y_pred_list):
     list(zip(prompts, expected_tool_calls))
 )
 async def test_agent_tool_calls(prompt, expected_tools):
-    """Vérifie que l'agent appelle le bon outil pour chaque prompt utilisateur."""
+    """Verifies that the agent calls the correct tool for each user prompt."""
     start_time_total = time.time()
     server_url = "http://localhost:8001/sse"
     requests.post("http://localhost:8001/set_api_key", json={"api_key": os.environ.get("INFRACOST_API_KEY")}) 
@@ -127,16 +127,16 @@ async def test_agent_tool_calls(prompt, expected_tools):
     async with sse_client(url=server_url) as streams:
         async with ClientSession(*streams) as session:
             await session.initialize()
-            print("\n=== Traitement des requêtes en cours ===")
+            print("\n=== Processing requests ===")
             tools = await load_mcp_tools(session)
-            #print("Tools chargés :", [tool.name for tool in tools])
+            #print("Tools loaded :", [tool.name for tool in tools])
             #old_schema = get_schema()
             prompt_agent = PromptTemplate(
                 template=prompt_template_agent,
                 input_variables=["database_schema", "azure_memory_list", "azure_vcpu_list", "azure_region_list", "aws_memory_list", "aws_vcpu_list", "aws_region_list"],
                 template_format="jinja2"
             ).format(
-                database_schema=display_schema, #Ancien schema or new schema
+                database_schema=display_schema,
                 azure_memory_list=all_distinct_memory_instances,
                 azure_vcpu_list=distinct_vcpu_instances,
                 azure_region_list=main_regions_code_instance,
@@ -145,7 +145,6 @@ async def test_agent_tool_calls(prompt, expected_tools):
                 aws_region_list=aws_main_regions_code_instance,
             )
 
-            #Changer le nom du modèle sur notre fichier .env qui correspond au nom du projet de Langsmith
             llm = ChatOpenAI(model_name=os.environ.get("NAME_MODEL_LLM"), temperature=0) 
             agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
             
@@ -158,7 +157,7 @@ async def test_agent_tool_calls(prompt, expected_tools):
             try: 
                 agent_input = {
                     "messages": HumanMessage(content=prompt),
-                    "database_schema": display_schema, #Ancien schema or new schema
+                    "database_schema": display_schema,
                     "azure_memory_list":all_distinct_memory_instances,
                     "azure_vcpu_list":distinct_vcpu_instances,
                     "azure_region_list":main_regions_code_instance,
@@ -178,7 +177,7 @@ async def test_agent_tool_calls(prompt, expected_tools):
                                 result_tools.append(tool_call["name"])
 
             except Exception as e:
-                print(f"Error execution Agent: {e}")
+                print(f"Agent execution error: {e}")
                 result_tools = []
             
             end_mcp_request = time.time()
@@ -189,7 +188,7 @@ async def test_agent_tool_calls(prompt, expected_tools):
 
             precision, recall, f1, tp, fp, fn = compute_metrics(expected_tools, result_tools)
 
-            print(f"Résultat attendu: {expected_tools}, obtenu: {result_tools}")
+            print(f"Expected result: {expected_tools}, obtained: {result_tools}")
             print(f"Metrics for prompt: {prompt}")
             print(f"Precision={precision:.2f}, Recall={recall:.2f}, F1={f1:.2f}")
             print(f"TP={tp}, FP={fp}, FN={fn}")
