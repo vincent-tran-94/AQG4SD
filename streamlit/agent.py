@@ -6,7 +6,9 @@ from langgraph.prebuilt import create_react_agent
 from templates_infracost import prompt_template_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain.prompts import PromptTemplate
+from langchain_openai import ChatOpenAI
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langsmith import Client
 from server_infracost_sse import reset_result_file
 from langchain_core.tracers.context import tracing_v2_enabled
 import json
@@ -15,7 +17,6 @@ from typing import List, Dict
 from log_color import ColorFormatter 
 import logging
 import sys
-from log_color import ColorFormatter
 
 logger = logging.getLogger(__name__)
 
@@ -110,13 +111,11 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_ch
 
     logger.info(f"Connecting to SSE server at {server_url}...") 
 
-    os.environ["OPENAI_API_KEY"] = st.session_state.get("openai_key", "")
-    os.environ["GEMINI_API_KEY"] = st.session_state.get("gemini_key", "")
-    os.environ["LANGSMITH_API_KEY"] = st.session_state.get("langsmith_key", "")
-    os.environ["LANGSMITH_PROJECT"] = st.session_state.get("langsmith_name_project", "")
-
-    project_name = os.environ["LANGSMITH_PROJECT"]
-    with tracing_v2_enabled(project_name): 
+    project_name = st.session_state.get("langsmith_name_project", "")
+    langsmith_client = Client(
+        api_key = st.session_state.get("langsmith_key", "")
+    )
+    with tracing_v2_enabled(project_name, client=langsmith_client): 
         # Connexion SSE
         async with sse_client(url=server_url) as streams:
             async with ClientSession(*streams) as session:
@@ -153,19 +152,29 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_ch
 
                 if provider == "GPT-4o":
                     logger.info("Executing GPT 4o Agent") 
-                    agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+
+                    llm = ChatOpenAI(
+                        model="gpt-4o",
+                        openai_api_key = st.session_state.get("openai_key", "")
+                    )
+                    agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
                 elif provider == "GPT-4o-mini":
                     logger.info("Executing GPT-4o-mini Agent") 
-                    agent = create_react_agent("openai:gpt-4o-mini", tools=tools, prompt=prompt_agent)
+
+                    llm = ChatOpenAI(
+                        model="gpt-4o-mini",
+                        openai_api_key = st.session_state.get("openai_key", "")
+                    )
+                    agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
                 
                 elif provider == "gemini":
                     logger.info("Executing GEMINI 2.5 FLASH Agent") 
 
                     llm = ChatGoogleGenerativeAI(
-                    model="gemini-2.5-flash",  # Correct model Gemini for new call tool
-                    #model="gemini-2.0-flash"
-                    google_api_key=os.environ["GEMINI_API_KEY"]
+                        model="gemini-2.5-flash",  # Correct model Gemini for new call tool
+                        #model="gemini-2.0-flash"
+                        google_api_key = st.session_state.get("gemini_key", "")
                     )
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
