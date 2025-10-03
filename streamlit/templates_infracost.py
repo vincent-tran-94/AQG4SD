@@ -135,8 +135,7 @@ query {
       attributeFilters: [
         { key: "operatingSystem", value: "NAME_OS" },
         { key: "vcpu", value: "$vcpu" },
-        { key: "memory", value: "$memory" },
-        { key: "instanceType", value: "INSTANCE_TYPE" }
+        { key: "memory", value: "$memory" }
       ]
     }
   ) {
@@ -167,8 +166,7 @@ query {
       attributeFilters: [
         { key: "operatingSystem", value: "NAME_OS" },
         { key: "vcpu", value: "$vcpu" },
-        { key: "memory", value: "$memory" },
-        { key: "instanceType", value: "INSTANCE_TYPE" }
+        { key: "memory", value: "$memory" }
       ]
     }
   ) {
@@ -227,8 +225,7 @@ query {
       region: "REGION_CODE",
       attributeFilters: [
         { key: "vCpusAvailable", value: "$vcpu" },
-        { key: "memoryInGB", value: "$memory" },
-        { key: "skuName", value: "INSTANCE_TYPE" }
+        { key: "memoryInGB", value: "$memory" }
       ]
     }
   ) {
@@ -258,8 +255,7 @@ query {
       region: "REGION_CODE",
       attributeFilters: [
         { key: "vCpusAvailable", value: "$vcpu" },
-        { key: "memoryInGB", value: "$memory" }, 
-        { key: "skuName", value: "INSTANCE_TYPE" }
+        { key: "memoryInGB", value: "$memory" }
       ]
     }
   ) {
