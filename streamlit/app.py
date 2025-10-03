@@ -288,8 +288,7 @@ exemple_questions = [
     "Select a sample question...",
     "Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM",
     "Compare Linux instance plans with 1 VCPU/3.75 GB RAM between Oregon and Tokyo region",
-    "Retrieve all t3.small instances from AWS provider in Canada",
-    "Get AWS instances available in San Francisco  with Windows OS, where vCPUs "
+    "Get AWS instances available in San Francisco with Windows OS, where vCPUs "
     "are between 1 and 2, and memory is between 2 GiB and 4 GiB",
     "Show me Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London.",
     "Give me the Azure VMs available in Paris with between 2 and 4 CPUs and between 8 and 16 GB of RAM.",
