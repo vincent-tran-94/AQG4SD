@@ -1,11 +1,10 @@
 from mcp import ClientSession
 from mcp.client.sse import sse_client
-import os
+import os 
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langgraph.prebuilt import create_react_agent
 from templates_infracost import prompt_template_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from schema_infracost import display_schema
 from langchain.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from server_infracost_sse import reset_result_file
@@ -106,7 +105,8 @@ def write_results_text_generate_cartesian_queries(message_user: str,name_tool: s
             f.write(header)
         f.write(line)
 
-async def ask_cloud_service_question(natural_prompt: str,provider: str):
+
+async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_choice: str):
     server_url = "http://localhost:8001/sse"
 
     logger.info(f"Connecting to SSE server at {server_url}...") 
@@ -128,7 +128,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                 tools = await load_mcp_tools(session)
 
                 logger.info("Tools loaded: %s", [tool.name for tool in tools]) 
-
+                logger.info(f"Choice schema: {schema_choice}")
                 # Generate prompt template agent
                 prompt_agent = PromptTemplate(
                     template=prompt_template_agent,
@@ -143,7 +143,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                     ],
                     template_format="jinja2"
                 ).format(
-                    database_schema=display_schema,
+                    database_schema=schema_choice,
                     azure_memory_list=all_distinct_memory_instances, #For Azure
                     azure_vcpu_list=distinct_vcpu_instances,
                     azure_region_list=main_regions_code_instance,
@@ -152,10 +152,13 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                     aws_region_list=aws_main_regions_code_instance,
                 )
 
-                if provider == "gpt":
-
+                if provider == "GPT-4o":
                     logger.info("Executing GPT 4o Agent") 
                     agent = create_react_agent("openai:gpt-4o", tools=tools, prompt=prompt_agent)
+
+                elif provider == "GPT-4o-mini":
+                    logger.info("Executing GPT-4o-mini Agent") 
+                    agent = create_react_agent("openai:gpt-4o-mini", tools=tools, prompt=prompt_agent)
                 
                 elif provider == "gemini":
                     logger.info("Executing GEMINI 2.5 FLASH Agent") 
@@ -178,7 +181,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str):
                     #One time of execution
                     agent_input = {
                         "messages": HumanMessage(content=natural_prompt),
-                        "database_schema": display_schema,
+                        "database_schema": schema_choice,
                         "azure_memory_list":all_distinct_memory_instances, #For Azure
                         "azure_vcpu_list":distinct_vcpu_instances,
                         "azure_region_list":main_regions_code_instance,

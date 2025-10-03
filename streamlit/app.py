@@ -6,6 +6,8 @@ import os
 import ast
 import requests
 from dotenv import load_dotenv
+from schema_infracost import display_schema
+from old_schema_infracost import get_schema
 
 FILE_PATH = "results_history.txt"
 
@@ -258,7 +260,7 @@ This will adjust the pricing of cloud instances depending on your needs for flex
 - `spot` → Lowest-cost option. Use unused capacity at a discount, but the instance can be interrupted at any time.  
 
 **Azure Options:**  
-- `Low Priority` → Lower-cost option for non-critical or batch workloads. Instances may be interrupted when capacity is needed elsewhere.  
+- `Consumption` →  Pay-as-you-go model. Ideal for flexibility when you don’t want long-term commitments.   
 - `Reservation` → Best for predictable workloads. Commit for 1 or 3 years and benefit from reduced rates.  
 - `Spot` → Very cost-efficient. Access unused capacity at reduced prices, but availability is not guaranteed.  
 
@@ -270,8 +272,17 @@ The system will return only the results that match the **reserved** option for A
 
 st.header("🤖 Query Cloud Pricing API")
 
-provider = st.radio("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
-provider_choice = "gpt" if "GPT" in provider else "gemini"  # used as parameter
+provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash"])
+if provider == "GPT-4o (SDL)":
+    provider_choice = "GPT-4o"
+    schema_choice = display_schema
+elif provider == "GPT-4o-mini (Schema Instropection)":
+    provider_choice = "GPT-4o-mini"
+    schema_choice = get_schema()
+elif provider == "Gemini 2.5 Flash":
+    provider_choice = "gemini"
+    schema_choice = display_schema
+
 
 exemple_questions = [
     "Select a sample question...",
@@ -283,11 +294,11 @@ exemple_questions = [
     "Show me Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London.",
     "Give me the Azure VMs available in Paris with between 2 and 4 CPUs and between 8 and 16 GB of RAM.",
     "List Azure instances in Canada Central with 8-16 vCPUs and 16-32 GiB of RAM",
-    "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RA.",
+    "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RAM.",
     "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
-    "Show Azure low priority or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
+    "Show Azure consumption or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
     "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
-    "Find AWS spot and Azure low priority instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
+    "Find AWS spot and Azure Consumption instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
     "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
     "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years."
 ]
@@ -308,13 +319,14 @@ user_input = st.text_input(
 if st.button("Send") and user_input:
     try:
         if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
-            if (st.session_state["OPENAI_API_KEY"] and provider_choice == "gpt") or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
+            if (st.session_state["OPENAI_API_KEY"] and (provider_choice == "GPT-4o") or (provider_choice == "GPT-4o-mini")) or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
                 response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
                 with st.spinner("Processing..."):
                     response = asyncio.run(
                         ask_cloud_service_question(
                             user_input,
-                            provider=provider_choice
+                            provider=provider_choice,
+                            schema_choice=schema_choice
                         )
                     )
                     st.session_state.last_response = response
