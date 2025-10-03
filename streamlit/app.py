@@ -37,7 +37,7 @@ def show_sidebar():
 
         #Automatically loading API keys from .env
         default_openai = os.environ.get("OPENAI_API_KEY", "")
-        default_gemini = os.environ.get("GOOGLE_API_KEY", "")
+        default_gemini = os.environ.get("GEMINI_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
         default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
         default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
@@ -45,7 +45,7 @@ def show_sidebar():
         st.subheader("API Keys")
         st.markdown("Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.")
         openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
-        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="google_key")
+        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="gemini_key")
         infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
 
         st.subheader("LangSmith Configuration")
@@ -53,7 +53,7 @@ def show_sidebar():
         langsmith_key = st.text_input("LangSmith API Key", value=default_langsmith, type="password", key="langsmith_key")
 
         st.session_state["OPENAI_API_KEY"] = openai_key
-        st.session_state["GOOGLE_API_KEY"] = gemini_key
+        st.session_state["GEMINI_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
         st.session_state["LANGSMITH_API_KEY"] = langsmith_key
         st.session_state["LANGSMITH_PROJECT"] = langsmith_name_project
@@ -318,8 +318,8 @@ user_input = st.text_input(
 
 if st.button("Send") and user_input:
     try:
-        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
-            if (st.session_state["OPENAI_API_KEY"] and (provider_choice == "GPT-4o") or (provider_choice == "GPT-4o-mini")) or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
+        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GEMINI_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
+            if (st.session_state["OPENAI_API_KEY"] and (provider_choice == "GPT-4o") or (provider_choice == "GPT-4o-mini")) or (st.session_state["GEMINI_API_KEY"] and provider_choice == "gemini"):
                 response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
                 with st.spinner("Processing..."):
                     response = asyncio.run(

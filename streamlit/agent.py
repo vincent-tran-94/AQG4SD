@@ -105,14 +105,13 @@ def write_results_text_generate_cartesian_queries(message_user: str,name_tool: s
             f.write(header)
         f.write(line)
 
-
 async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_choice: str):
     server_url = "http://localhost:8001/sse"
 
     logger.info(f"Connecting to SSE server at {server_url}...") 
 
     os.environ["OPENAI_API_KEY"] = st.session_state.get("openai_key", "")
-    os.environ["GOOGLE_API_KEY"] = st.session_state.get("google_key", "")
+    os.environ["GEMINI_API_KEY"] = st.session_state.get("gemini_key", "")
     os.environ["LANGSMITH_API_KEY"] = st.session_state.get("langsmith_key", "")
     os.environ["LANGSMITH_PROJECT"] = st.session_state.get("langsmith_name_project", "")
 
@@ -166,7 +165,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_ch
                     llm = ChatGoogleGenerativeAI(
                     model="gemini-2.5-flash",  # Correct model Gemini for new call tool
                     #model="gemini-2.0-flash"
-                    google_api_key=os.environ["GOOGLE_API_KEY"]
+                    google_api_key=os.environ["GEMINI_API_KEY"]
                     )
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
