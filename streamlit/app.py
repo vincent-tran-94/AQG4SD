@@ -5,9 +5,7 @@ import os
 import ast
 import requests
 from dotenv import load_dotenv
-from schema_infracost import display_schema
-from old_schema_infracost import get_schema
-from format_graphql import format_graphql_query
+from graphqlStructur import format_graphql_query 
 import re
 
 FILE_PATH = "results_history.txt"
@@ -33,26 +31,18 @@ def show_sidebar():
         st.header("🔐 API Configuration")
         st.markdown("**Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.**")
         default_openai = os.environ.get("OPENAI_API_KEY", "")
-        default_gemini = os.environ.get("GEMINI_API_KEY", "")
+        default_gemini = os.environ.get("GOOGLE_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
-        default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
-        default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
-
-        st.subheader("API Keys")
-
+        default_langsmith = os.environ.get("LANGCHAIN_API_KEY", "")
         openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
-        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="gemini_key")
+        gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="google_key")
         infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
-
-        st.subheader("LangSmith Configuration")
-        langsmith_name_project = st.text_input("LangSmith Project", value=default_project_langsmith, key="langsmith_name_project")
-
         langsmith_key = st.text_input("LangSmith API Key", value=default_langsmith, type="password", key="langsmith_key")
 
         st.session_state["OPENAI_API_KEY"] = openai_key
-        st.session_state["GEMINI_API_KEY"] = gemini_key
+        st.session_state["GOOGLE_API_KEY"] = gemini_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
-        st.session_state["LANGSMITH_API_KEY"] = langsmith_key
+        st.session_state["LANGCHAIN_API_KEY"] = langsmith_key
                 
         st.header("Tool Call and Response History")
         st.button("📝 Show/Hide tool history", on_click=toggle_history)
@@ -183,13 +173,11 @@ initialize_session()
 load_dotenv() 
 
 st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
-st.title("AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
-
-# User instructions
-st.subheader("❓ Discovery and Selection of Cloud Services from User Requirements Defined in Natural Language")
+st.title("🤖 AQG4SD: Automated GraphQL Query Generation for Cloud Service Discovery and Selection")
+st.subheader("Discovery and selection of cloud services from user requirements defined in natural language.")
 st.markdown("**Example Input:** Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM.")
 st.markdown("**Result Preview:** Here are some AWS EC2 instances in Tokyo with Linux, 1 vCPU, and 3.75 GiB RAM:")
-st.html(
+st.markdown(
     """
     <style>
     .card {
@@ -226,44 +214,13 @@ st.html(
         <p><strong>Description:</strong> Linux/UNIX (Amazon VPC), m1.medium reserved instance applied</p>
         <p><strong>Storage:</strong> 1 x 410 SSD</p>
     </div>
-    """
+    """,
+    unsafe_allow_html=True
 )
 
-st.subheader("💡 Filter by Purchase Options")
-
-st.markdown("""
-You can filter your search by selecting the **purchase options** offered by **AWS** or **Azure**.  
-This will adjust the pricing of cloud instances depending on your needs for flexibility, cost, and availability.
-            
-**AWS Options:**  
-- `on_demand` → Flexible choice. Pay only for what you use, with no long-term commitment.  
-- `reserved` → Cost-effective for steady workloads. Commit for 1 or 3 years to get lower prices.  
-- `spot` → Lowest-cost option. Use unused capacity at a discount, but the instance can be interrupted at any time.  
-
-**Azure Options:**  
-- `Consumption` →  Pay-as-you-go model. Ideal for flexibility when you don’t want long-term commitments.   
-- `Reservation` → Best for predictable workloads. Commit for 1 or 3 years and benefit from reduced rates.  
-- `Spot` → Very cost-efficient. Access unused capacity at reduced prices, but availability is not guaranteed.  
-
-**Example search:**  
-*"Show me AWS **reserved** instances in Tokyo with 2 vCPUs and 8 GiB of RAM."*  
-
-The system will return only the results that match the **reserved** option for AWS.
-""")
-
-st.header("🤖 Query Cloud Pricing API")
-
-provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash"])
-if provider == "GPT-4o (SDL)":
-    provider_choice = "GPT-4o"
-    schema_choice = display_schema
-elif provider == "GPT-4o-mini (Schema Instropection)":
-    provider_choice = "GPT-4o-mini"
-    schema_choice = get_schema()
-elif provider == "Gemini 2.5 Flash":
-    provider_choice = "gemini"
-    schema_choice = display_schema
- 
+st.header("Query Cloud Pricing API")
+provider = st.selectbox("Choose a model to use:", options=["GPT (OpenAI)", "Gemini (Google)"])
+provider_choice = "gpt" if "GPT" in provider else "gemini" 
 exemple_questions = [
     "Select a sample question...",
     "Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM",
@@ -271,16 +228,6 @@ exemple_questions = [
     "Retrieve all t3.small instances from AWS provider in Canada",
     "Get AWS instances available in San Francisco  with Windows OS, where vCPUs "
     "are between 1 and 2, and memory is between 2 GiB and 4 GiB",
-        "Show me Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London.",
-    "Give me the Azure VMs available in Paris with between 2 and 4 CPUs and between 8 and 16 GB of RAM.",
-    "List Azure instances in Canada Central with 8-16 vCPUs and 16-32 GiB of RAM",
-    "Show me AWS and Azure instances in San Francisco with 4 vCPUs and 16 GiB RAM.",
-    "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
-    "Show Azure consumption or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
-    "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
-    "Find AWS spot and Azure Consumption instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
-    "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
-    "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years."
 ]
 
 selected_question = st.selectbox(
@@ -298,15 +245,14 @@ user_input = st.text_input(
 
 if st.button("Send") and user_input:
     try:
-        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GEMINI_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
-            if (st.session_state["OPENAI_API_KEY"] and (provider_choice == "GPT-4o") or (provider_choice == "GPT-4o-mini")) or (st.session_state["GEMINI_API_KEY"] and provider_choice == "gemini"):
+        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GOOGLE_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
+            if (st.session_state["OPENAI_API_KEY"] and provider_choice == "gpt") or (st.session_state["GOOGLE_API_KEY"] and provider_choice == "gemini"):
                 response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
                 with st.spinner("Processing..."):
                     response = asyncio.run(
                         ask_cloud_service_question(
                             user_input,
-                            provider=provider_choice,
-                            schema_choice=schema_choice
+                            provider=provider_choice
                         )
                     )
                     st.session_state.last_response = response
