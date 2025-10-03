@@ -15,6 +15,7 @@ from typing import List, Dict
 from log_color import ColorFormatter 
 import logging
 import sys
+from log_color import ColorFormatter
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,7 @@ aws_all_distinct_memory_instances = ['0.5 GiB', '1 GiB', '2 GiB', '3.75 GiB', '4
                                  '512 GiB', '576 GiB', '732 GiB', '768 GiB', '976 GiB', '1024 GiB', '1152 GiB', 
                                  '1536 GiB', '1952 GiB', '2048 GiB', '3072 GiB', '3904 GiB', '4096 GiB', '6144 GiB', 
                                  '8192 GiB', '9216 GiB', '12288 GiB', '16384 GiB', '18432 GiB', '24576 GiB', 
-                                 '32768 GiB' ] 
+                                 '32768 GiB' ]
 aws_distinct_vcpu_instances = [
   '1', '2', '4', '8', '12', '16', '20', '24', '32', '36', '40', '48', '64',
   '72', '96', '128', '192', '224', '448', '896'
@@ -78,8 +79,7 @@ main_regions_code_instance =  ['sgxsingapore1', 'eastus2', 'swedensouth', 'switz
                                   'westus3', 'eastus2euap', 'taiwannorthwest', 'canadaeast', 'norwayeast', 'brazilsoutheast', 
                                   'attdetroit1', 'ukwest', 'attatlanta1', 'uaecentral', 'polandcentral', 'usgovvirginia', 
                                   'eastus', 'swedencentral', 'brazilsouth', 'chilecentral', 'norwaywest', 'spaincentral', 
-                                  'israelnorthwest', 'westus'] 
-
+                                  'israelnorthwest', 'westus']
 
 def write_results_text_process_user_query_async(message_user: str,name_tool: str, args_graph_queries: List[str],final_response: str):
     header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
@@ -92,7 +92,6 @@ def write_results_text_process_user_query_async(message_user: str,name_tool: str
         if write_header:
             f.write(header)
         f.write(line)
-
 
 def write_results_text_generate_cartesian_queries(message_user: str,name_tool: str, args_graph_queries: List[str], args_parameters: Dict[str, List[str]] ,final_response: str):
     header = "USER MESSAGE | TOOL NAME | TOOL CALLS | FINAL RESPONSE \n"
