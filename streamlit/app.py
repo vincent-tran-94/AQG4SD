@@ -152,7 +152,10 @@ def display_history():
 
             # Afficher chaque appel d'outil individuellement
             for idx, call_args in enumerate(parsed_calls):
-                tool_name = call_args.get("name")
+                if not isinstance(call_args, dict):
+                    st.warning(f"Unexpected call_args type: {type(call_args)}. Raw content: {call_args}")
+                    continue
+                tool_name = call_args.get("name", "N/A")
                 st.markdown(f"#### Tool Call #{idx+1}: {tool_name}")
                 
                 if tool_name == "process_user_query_async":
