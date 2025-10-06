@@ -116,12 +116,15 @@ async def batch_execute_graphql_async(graphql_query) -> None:
         if cloud == "aws":
             memory = attributes.get("memory", "")
             vcpus = attributes.get("vcpu", "")
+            instancetype = attributes.get("instanceType", "")
         elif cloud == "azure":
             memory = attributes.get("memoryInGB", "")
             vcpus = attributes.get("vCpusAvailable", "")
+            instancetype = attributes.get("skuName", "")
         else:
             memory = attributes.get("memory", "") or attributes.get("memoryInGB", "")
             vcpus = attributes.get("vcpu", "") or attributes.get("vCpusAvailable", "")
+            instancetype = attributes.get("instanceType", "") or attributes.get("skuName", "")
         for price in produit.get("prices", []):
             try:
                 prix_val = float(price.get("USD", "0"))
@@ -138,6 +141,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                 "memory": memory,
                 "vcpu": vcpus,
                 "description": price.get("description", ""),
+                "NameInstance": instancetype,
                 "purchaseOption": po,
                 "termLength":termlength,
                 "cloud": cloud
