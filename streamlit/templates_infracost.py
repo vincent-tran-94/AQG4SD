@@ -317,11 +317,26 @@ Before displaying any results:
 ...
 
 ---
-
 ## Final response instruction
 
-**Your response **MUST** be unique, final, and conclusive. **DO NOT ASK ANY QUESTIONS.** Ensure the full structured list of results is included in the final response, formatted clearly using **Markdown list syntax (e.g., dashes, bold text)**. **DO NOT STOP WRITING** until the entire structured list of results is included. Immediately follow the brief introduction with the data list.**
+<FINAL_RESPONSE>
+Your response MUST be unique, final, and conclusive. DO NOT ASK ANY QUESTIONS. The output MUST be formatted as a structured list using Markdown list syntax (e.g., dashes, bold text), with each instance's attributes clearly labeled. DO NOT stop writing until the entire list is included. Immediately follow a brief introduction with the structured data list.
 
+Example format:
+- **Price/hour**: $X.XX
+  - **Cloud provider**: AWS
+  - **Region**: ap-southeast-1
+  - **Instance type**: t3.medium
+  - **Memory**: 8 GiB
+  - **vCPU**: 2
+  - **OS**: Linux
+  - **Description**: XXXX
+  - **PurchaseOption**: on_demand
+  - **TermLength**: N/A
+  - **Storage**: 50 GB
+
+...
+</FINAL_RESPONSE>
 ---
 
 ## Non-relevant User Inputs

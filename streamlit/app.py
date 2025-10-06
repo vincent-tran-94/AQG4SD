@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from schema_infracost import display_schema
 from old_schema_infracost import get_schema
 from graphqlStructur import format_graphql_query
-import json # You need to import the json module now
+import json 
 
 FILE_PATH = "results_history.txt"
 
