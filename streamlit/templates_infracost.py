@@ -334,7 +334,6 @@ Example format:
   - **PurchaseOption**: on_demand
   - **TermLength**: N/A
   - **Storage**: 50 GB
-
 ...
 </FINAL_RESPONSE>
 ---
