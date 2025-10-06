@@ -189,7 +189,8 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_ch
                                 final_response = message.content
                                 logger.info("\n=== AGENT FINAL RESPONSE ===") 
                                 logger.info(final_response)
-                                
+                                convert_to_json_response = json.dumps(final_response)
+
                                 # Log all tool calls together
                                 if all_tool_calls:
                                     # Use the name of the first tool for logging simplicity
@@ -198,7 +199,7 @@ async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_ch
                                         natural_prompt,
                                         first_tool_name,
                                         all_tool_calls,
-                                        final_response
+                                        convert_to_json_response
                                     )
                                 return final_response
 
