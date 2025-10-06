@@ -152,34 +152,33 @@ def display_history():
 
             # Afficher chaque appel d'outil individuellement
             for idx, call_args in enumerate(parsed_calls):
-                if not isinstance(call_args, dict):
-                    st.warning(f"Unexpected call_args type: {type(call_args)}. Raw content: {call_args}")
-                    continue
-                tool_name = call_args.get("name", "N/A")
-                st.markdown(f"#### Tool Call #{idx+1}: {tool_name}")
-                
-                if tool_name == "process_user_query_async":
-                    st.markdown("**Parameter 1: GraphQL Query**")
-                    args = call_args.get("args", {})
-                    queries = args.get("all_graphql_queries", [])
-                    if isinstance(queries, list):
-                        for gql_query in queries:
-                            formatted_gql = format_graphql_query(str(gql_query))
-                            with st.expander(f"Show GraphQL Query"):
-                                st.code(formatted_gql, language="graphql")
-                
-                elif tool_name == "generate_cartesian_queries":
-                    st.markdown("**Parameter 1: GraphQL Template** \n**Parameter 2: Parameters**")
-                    args = call_args.get("args", {})
-                    queries = args.get("graphql_templates", [])
-                    params = args.get("param_values", {})
+                if isinstance(call_args, dict):
+                    tool_name = call_args.get("name", "N/A")
+                    st.markdown(f"#### Tool Call #{idx+1}: {tool_name}")
+                    
+                    if tool_name == "process_user_query_async":
+                        st.markdown("**Parameter 1: GraphQL Query**")
+                        
+                        args = call_args.get("args", {})
+                        queries = args.get("all_graphql_queries", [])
+                        if isinstance(queries, list):
+                            for gql_query in queries:
+                                formatted_gql = format_graphql_query(str(gql_query))
+                                with st.expander(f"Show GraphQL Query"):
+                                    st.code(formatted_gql, language="graphql")
+                    
+                    elif tool_name == "generate_cartesian_queries":
+                        st.markdown("**Parameter 1: GraphQL Template** \n**Parameter 2: Parameters**")
+                        args = call_args.get("args", {})
+                        queries = args.get("graphql_templates", [])
+                        params = args.get("param_values", {})
 
-                    if isinstance(queries, list):
-                        for gql_query in queries:
-                            formatted_gql = format_graphql_query(str(gql_query))
-                            with st.expander(f"Show GraphQL Template"):
-                                st.code(formatted_gql, language="graphql")
-                    st.code(params, language="json")
+                        if isinstance(queries, list):
+                            for gql_query in queries:
+                                formatted_gql = format_graphql_query(str(gql_query))
+                                with st.expander(f"Show GraphQL Template"):
+                                    st.code(formatted_gql, language="graphql")
+                        st.code(params, language="json")
 
             # FINAL RESPONSE
             st.markdown("### ✅ Final Response")
