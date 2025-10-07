@@ -159,6 +159,17 @@ async def ask_cloud_service_question(natural_prompt: str, provider: str, schema_
                     )
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
+                #NVIDIA MODELS - OPEN SOURCE
+                elif provider == "nvidia":
+                    logger.info("Executing NVIDIA MODEL")
+                    llm = ChatOpenAI(
+                        openai_api_key=st.session_state.get("nvidia_key", ""),
+                        base_url="https://integrate.api.nvidia.com/v1",
+                        model="deepseek-ai/deepseek-r1-0528",
+                        temperature=0
+                    )
+                    agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
+
                 conversation_history = []
                 
                 reset_result_file() 
