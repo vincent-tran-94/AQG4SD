@@ -8,8 +8,7 @@ import requests
 from dotenv.main import dotenv_values
 from schema_infracost import display_schema
 from old_schema_infracost import get_schema
-from graphqlStructur import format_graphql_query
-import json 
+from streamlit.format_graphql import format_graphql_query
 
 FILE_PATH = "results_history.txt"
 
@@ -310,6 +309,7 @@ exemple_questions = [
     "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
     "Show Azure consumption or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
     "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
+    "Compare the cheapest on-demand virtual machine offerings between AWS and Azure in Western Europe, with 8GB RAM and 4 vCPU"
     "Find AWS spot and Azure Consumption instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
     "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
     "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years."
