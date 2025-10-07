@@ -199,8 +199,6 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
 
             all_queries.append(query_instance)
             combination_count += 1
-
-       
     
     logger.info(f"{len(all_queries)} queries ready to be processed.")
     results = await process_user_query_async(all_graphql_queries=all_queries, ascending=ascending)
