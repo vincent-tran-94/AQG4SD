@@ -24,8 +24,6 @@ import asyncio
 
 logger = logging.getLogger()
 
-load_dotenv()
-
 INFRACOST_API_KEY = None
 NAME_OUTPUT_FILE = "results_output_request_infracost.json"
 OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
@@ -116,12 +114,15 @@ async def batch_execute_graphql_async(graphql_query) -> None:
         if cloud == "aws":
             memory = attributes.get("memory", "")
             vcpus = attributes.get("vcpu", "")
+            instancetype = attributes.get("instanceType", "")
         elif cloud == "azure":
             memory = attributes.get("memoryInGB", "")
             vcpus = attributes.get("vCpusAvailable", "")
+            instancetype = attributes.get("skuName", "")
         else:
             memory = attributes.get("memory", "") or attributes.get("memoryInGB", "")
             vcpus = attributes.get("vcpu", "") or attributes.get("vCpusAvailable", "")
+            instancetype = attributes.get("instanceType", "") or attributes.get("skuName", "")
         for price in produit.get("prices", []):
             try:
                 prix_val = float(price.get("USD", "0"))
@@ -138,6 +139,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                 "memory": memory,
                 "vcpu": vcpus,
                 "description": price.get("description", ""),
+                "nameInstance": instancetype,
                 "purchaseOption": po,
                 "termLength":termlength,
                 "cloud": cloud
@@ -197,8 +199,6 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
 
             all_queries.append(query_instance)
             combination_count += 1
-
-       
     
     logger.info(f"{len(all_queries)} queries ready to be processed.")
     results = await process_user_query_async(all_graphql_queries=all_queries, ascending=ascending)

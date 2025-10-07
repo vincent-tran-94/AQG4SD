@@ -5,9 +5,11 @@ from agent import ask_cloud_service_question
 import os
 import ast
 import requests
-from dotenv import load_dotenv
+from dotenv.main import dotenv_values
 from schema_infracost import display_schema
 from old_schema_infracost import get_schema
+from graphqlStructur import format_graphql_query
+import json 
 
 FILE_PATH = "results_history.txt"
 
@@ -35,12 +37,31 @@ def show_sidebar():
     with st.sidebar:
         st.header("🔐 Configuration")
 
-        #Automatically loading API keys from .env
+        #Always load specific LangSmith conviguration
+        secrets = dotenv_values()
+        os.environ["LANGSMITH_TRACING_V2"] = secrets.get('LANGSMITH_TRACING_V2', "")
+        os.environ["LANGSMITH_ENDPOINT"] = secrets.get('LANGSMITH_ENDPOINT', "")
+
+        #Automatically loading API keys from environement variables, if set
         default_openai = os.environ.get("OPENAI_API_KEY", "")
         default_gemini = os.environ.get("GEMINI_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
         default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
         default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
+
+        #Optionally loading API keys from .env, if admin logs in
+        with st.popover("Admin"):
+            st.markdown("Admin panel")
+            admin_password = st.text_input("Enter the password:", type="password", key="admin_password")
+
+        if admin_password == secrets.get('VALIDATION', "default"):
+            default_openai = secrets.get('OPENAI_API_KEY', "")
+            default_gemini = secrets.get('GEMINI_API_KEY', "")
+            default_infracost = secrets.get('INFRACOST_API_KEY', "")
+            default_langsmith = secrets.get('LANGSMITH_API_KEY', "")
+            default_project_langsmith = secrets.get('LANGSMITH_PROJECT', "")
+
+            st.info("Secrets successfully loaded.")
 
         st.subheader("API Keys")
         st.markdown("Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.")
@@ -68,7 +89,6 @@ def show_sidebar():
         if st.session_state.show_history:
             display_history()
 
-
 def toggle_history():
     st.session_state.show_history = not st.session_state.show_history
 
@@ -77,6 +97,7 @@ def toggle_history():
 # ========================
 import re
 from graphql import parse, print_ast
+import textwrap
 
 def format_graphql(query: str) -> str:
     try:
@@ -99,8 +120,6 @@ def parse_line(line):
         }
     except Exception:
         return None
-
-import textwrap
 
 def display_history():
     st.subheader("🕓 History of tool results")
@@ -126,68 +145,68 @@ def display_history():
 
         with st.expander(f"🔍 Query n°{i + 1}", expanded=False):
             # USER MESSAGE
-            st.markdown("#### 🧾 User Message")
+            st.markdown("### 🧾 User Message")
             st.markdown(data.get('USER MESSAGE', ''))
 
-            # TOOL NAME
-            tool_name = data.get('TOOL NAME', '')
-            st.markdown("#### 🛠️ Tool Name")
-            st.markdown(tool_name)
+            # TOOL NAME (This field is now only for general display)
+            st.markdown("### 🛠️ Tool Name")
+            tool_name_display = data.get('TOOL NAME', '')
+            st.markdown(tool_name_display)
 
-            # TOOL PARAMETERS
-            st.markdown("#### 📡 Tool Parameter(s)")
+            # TOOL PARAMETERS (Unified logic to parse all calls)
+            st.markdown("### 📡 Tool Parameter(s)")
             raw_calls = data.get("TOOL CALLS", "")
-            parsed_calls = raw_calls
-
+            
             try:
-                # 1) A Single list (process_user_query_async)
-                if raw_calls.strip().startswith("[") and raw_calls.strip().endswith("]"):
-                    parsed_calls = ast.literal_eval(raw_calls)
-                # 2) List + dict (generate_cartesian_queries)
-                elif re.search(r'\]\s*,\s*\{', raw_calls):
-                    left, right = re.split(r'\]\s*,\s*', raw_calls, maxsplit=1)
-                    queries = ast.literal_eval(left + "]")
-                    params = ast.literal_eval(right)
-                    parsed_calls = [queries, params]
-                else:
-                    parsed_calls = ast.literal_eval(raw_calls)
-            except Exception:
+                # Évaluer la chaîne pour obtenir une liste de dictionnaires
+                parsed_calls = ast.literal_eval(raw_calls)
+            except (SyntaxError, ValueError) as e:
+                st.warning(f"Error parsing tool calls for entry {i+1}: {e}. Displaying raw content.")
                 parsed_calls = raw_calls
 
-            if tool_name == "process_user_query_async":
-                st.markdown("**Parameter 1: GraphQL Query**")
-                if isinstance(parsed_calls, list):
-                    for idx, gql_query in enumerate(parsed_calls):
-                        gql_query = textwrap.dedent(str(gql_query)).strip()
-                        st.markdown(f"**GraphQL Query #{idx+1}:**")
-                        st.code(gql_query, language="graphql")
-                    #st.text_area("GraphQL Query", value=str(parsed_calls), height=180, key=f"query_{i}")
+            # S'assurer que parsed_calls est une liste pour l'itération
+            if not isinstance(parsed_calls, list):
+                parsed_calls = [parsed_calls]
 
-            elif tool_name == "generate_cartesian_queries":
-                st.markdown("**Parameter 1: GraphQL Template**  \n**Parameter 2: Parameters**")
-                if isinstance(parsed_calls, list) and len(parsed_calls) == 2:
-                    queries, params = parsed_calls
-                    if isinstance(queries, list):
-                        for idx, gql_query in enumerate(queries):
-                            gql_query = textwrap.dedent(str(gql_query)).strip()
-                            st.markdown(f"**GraphQL Query #{idx+1}:**")
-                            st.code(gql_query, language="graphql")
+            # Afficher chaque appel d'outil individuellement
+            for idx, call_args in enumerate(parsed_calls):
+                if isinstance(call_args, dict):
+                    tool_name = call_args.get("name", "N/A")
+                    st.markdown(f"#### Tool Call #{idx+1}: {tool_name}")
+                    
+                    if tool_name == "process_user_query_async":
+                        st.markdown("**Parameter 1: GraphQL Query**")
+                        
+                        args = call_args.get("args", {})
+                        queries = args.get("all_graphql_queries", [])
+                        if isinstance(queries, list):
+                            for gql_query in queries:
+                                formatted_gql = format_graphql_query(str(gql_query))
+                                with st.expander(f"Show GraphQL Query"):
+                                    st.code(formatted_gql, language="graphql")
+                    
+                    elif tool_name == "generate_cartesian_queries":
+                        st.markdown("**Parameter 1: GraphQL Template** \n**Parameter 2: Parameters**")
+                        args = call_args.get("args", {})
+                        queries = args.get("graphql_templates", [])
+                        params = args.get("param_values", {})
 
-                    #st.text_area("GraphQL Template", value=str(queries), height=180, key=f"query_{i}")
-                    st.code(params, language="json")
-                    #st.text_area("Parameters", value=str(params), height=120, key=f"params_{i}")
-    
+                        if isinstance(queries, list):
+                            for gql_query in queries:
+                                formatted_gql = format_graphql_query(str(gql_query))
+                                with st.expander(f"Show GraphQL Template"):
+                                    st.code(formatted_gql, language="graphql")
+                        st.code(params, language="json")
+
             # FINAL RESPONSE
-            st.markdown("#### ✅ Final Response")
+            st.markdown("### ✅ Final Response")
             raw_response = data.get("FINAL RESPONSE", "")
             try:
                 cleaned = ast.literal_eval(raw_response)
-                # Afficher comme texte formaté
                 final_display = str(cleaned)
             except Exception:
                 final_display = raw_response
 
-            # Affichage dans un bloc scrollable
             st.text_area("Final response", value=final_display, height=300, disabled=False, key=f"final_response_{i}")
 
 # ========================
@@ -195,7 +214,6 @@ def display_history():
 # ========================
 
 initialize_session()
-load_dotenv()  
 
 st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
@@ -254,32 +272,27 @@ st.markdown("""
 You can filter your search by selecting the **purchase options** offered by **AWS** or **Azure**.  
 This will adjust the pricing of cloud instances depending on your needs for flexibility, cost, and availability.
             
-**AWS Options:**  
-- `on_demand` → Flexible choice. Pay only for what you use, with no long-term commitment.  
+**AWS Options:** - `on_demand` → Flexible choice. Pay only for what you use, with no long-term commitment.  
 - `reserved` → Cost-effective for steady workloads. Commit for 1 or 3 years to get lower prices.  
 - `spot` → Lowest-cost option. Use unused capacity at a discount, but the instance can be interrupted at any time.  
 
-**Azure Options:**  
-- `Consumption` →  Pay-as-you-go model. Ideal for flexibility when you don’t want long-term commitments.   
+**Azure Options:** - `Consumption` →  Pay-as-you-go model. Ideal for flexibility when you don’t want long-term commitments.   
 - `Reservation` → Best for predictable workloads. Commit for 1 or 3 years and benefit from reduced rates.  
 - `Spot` → Very cost-efficient. Access unused capacity at reduced prices, but availability is not guaranteed.  
 
-**Example search:**  
-*"Show me AWS **reserved** instances in Tokyo with 2 vCPUs and 8 GiB of RAM."*  
-
-The system will return only the results that match the **reserved** option for AWS.
+**Example search:** *"Show me AWS **reserved** instances in Tokyo with 2 vCPUs and 8 GiB of RAM."* The system will return only the results that match the **reserved** option for AWS.
 """)
 
 st.header("🤖 Query Cloud Pricing API")
 
-provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash"])
+provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash (SDL)"])
 if provider == "GPT-4o (SDL)":
     provider_choice = "GPT-4o"
     schema_choice = display_schema
 elif provider == "GPT-4o-mini (Schema Instropection)":
     provider_choice = "GPT-4o-mini"
     schema_choice = get_schema()
-elif provider == "Gemini 2.5 Flash":
+elif provider == "Gemini 2.5 Flash (SDL)":
     provider_choice = "gemini"
     schema_choice = display_schema
 
@@ -331,16 +344,12 @@ if st.button("Send") and user_input:
                     st.session_state.last_response = response
 
                 if st.session_state.last_response:
-                    #st.success("AI Response:")
                     st.write(st.session_state.last_response)
             else: 
-                #Error choice model with missing api key 
                 st.write("Missing API Key: Please provide an API key for either OpenAI or Gemini with your chosen AI model.")
         else:
-            #Error Missing api key
             st.write(f"Missing API key: Please provide at least one API key is required either OpenAI or Gemini as well as your Infracost API key.")
     except KeyError:
-        #Error insert api key
         st.write("An error occurred: Please include an API key for either OpenAI or Gemini, along with your Infracost API key.")
 
 show_sidebar()
