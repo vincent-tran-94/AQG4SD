@@ -8,7 +8,7 @@ import requests
 from dotenv.main import dotenv_values
 from schema_infracost import display_schema
 from old_schema_infracost import get_schema
-from streamlit.format_graphql import format_graphql_query
+from format_graphql import format_graphql_query
 
 FILE_PATH = "results_history.txt"
 
@@ -271,11 +271,13 @@ st.markdown("""
 You can filter your search by selecting the **purchase options** offered by **AWS** or **Azure**.  
 This will adjust the pricing of cloud instances depending on your needs for flexibility, cost, and availability.
             
-**AWS Options:** - `on_demand` → Flexible choice. Pay only for what you use, with no long-term commitment.  
+**AWS Options:** 
+- `on_demand` → Flexible choice. Pay only for what you use, with no long-term commitment.  
 - `reserved` → Cost-effective for steady workloads. Commit for 1 or 3 years to get lower prices.  
 - `spot` → Lowest-cost option. Use unused capacity at a discount, but the instance can be interrupted at any time.  
 
-**Azure Options:** - `Consumption` →  Pay-as-you-go model. Ideal for flexibility when you don’t want long-term commitments.   
+**Azure Options:** 
+- `Consumption` →  Pay-as-you-go model. Ideal for flexibility when you don't want long-term commitments.   
 - `Reservation` → Best for predictable workloads. Commit for 1 or 3 years and benefit from reduced rates.  
 - `Spot` → Very cost-efficient. Access unused capacity at reduced prices, but availability is not guaranteed.  
 
