@@ -285,14 +285,14 @@ This will adjust the pricing of cloud instances depending on your needs for flex
 
 st.header("🤖 Query Cloud Pricing API")
 
-provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash"])
+provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash (SDL)"])
 if provider == "GPT-4o (SDL)":
     provider_choice = "GPT-4o"
     schema_choice = display_schema
 elif provider == "GPT-4o-mini (Schema Instropection)":
     provider_choice = "GPT-4o-mini"
     schema_choice = get_schema()
-elif provider == "Gemini 2.5 Flash":
+elif provider == "Gemini 2.5 Flash (SDL)":
     provider_choice = "gemini"
     schema_choice = display_schema
 

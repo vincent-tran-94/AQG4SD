@@ -139,7 +139,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                 "memory": memory,
                 "vcpu": vcpus,
                 "description": price.get("description", ""),
-                "NameInstance": instancetype,
+                "nameInstance": instancetype,
                 "purchaseOption": po,
                 "termLength":termlength,
                 "cloud": cloud
