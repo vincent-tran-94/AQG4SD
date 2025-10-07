@@ -96,7 +96,7 @@ def write_all_tool_calls(user_message: str, tool_name: str, all_calls: list, fin
 
 # Removed the two old `write_results_text_...` functions.
 
-async def ask_cloud_service_question(natural_prompt: str,provider: str,schema_choice: str):
+async def ask_cloud_service_question(natural_prompt: str, provider: str, schema_choice: str):
     server_url = "http://localhost:8001/sse"
 
     logger.info(f"Connecting to SSE server at {server_url}...") 

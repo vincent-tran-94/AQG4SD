@@ -24,8 +24,6 @@ import asyncio
 
 logger = logging.getLogger()
 
-load_dotenv()
-
 INFRACOST_API_KEY = None
 NAME_OUTPUT_FILE = "results_output_request_infracost.json"
 OUTPUT_FILE = Path(NAME_OUTPUT_FILE)

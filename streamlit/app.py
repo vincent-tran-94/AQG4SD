@@ -5,7 +5,7 @@ from agent import ask_cloud_service_question
 import os
 import ast
 import requests
-from dotenv import load_dotenv
+from dotenv.main import dotenv_values
 from schema_infracost import display_schema
 from old_schema_infracost import get_schema
 from graphqlStructur import format_graphql_query
@@ -37,12 +37,31 @@ def show_sidebar():
     with st.sidebar:
         st.header("🔐 Configuration")
 
-        #Automatically loading API keys from .env
+        #Always load specific LangSmith conviguration
+        secrets = dotenv_values()
+        os.environ["LANGSMITH_TRACING_V2"] = secrets.get('LANGSMITH_TRACING_V2', "")
+        os.environ["LANGSMITH_ENDPOINT"] = secrets.get('LANGSMITH_ENDPOINT', "")
+
+        #Automatically loading API keys from environement variables, if set
         default_openai = os.environ.get("OPENAI_API_KEY", "")
         default_gemini = os.environ.get("GEMINI_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
         default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
         default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
+
+        #Optionally loading API keys from .env, if admin logs in
+        with st.popover("Admin"):
+            st.markdown("Admin panel")
+            admin_password = st.text_input("Enter the password:", type="password", key="admin_password")
+
+        if admin_password == secrets.get('VALIDATION', "default"):
+            default_openai = secrets.get('OPENAI_API_KEY', "")
+            default_gemini = secrets.get('GEMINI_API_KEY', "")
+            default_infracost = secrets.get('INFRACOST_API_KEY', "")
+            default_langsmith = secrets.get('LANGSMITH_API_KEY', "")
+            default_project_langsmith = secrets.get('LANGSMITH_PROJECT', "")
+
+            st.info("Secrets successfully loaded.")
 
         st.subheader("API Keys")
         st.markdown("Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.")
@@ -69,7 +88,6 @@ def show_sidebar():
 
         if st.session_state.show_history:
             display_history()
-
 
 def toggle_history():
     st.session_state.show_history = not st.session_state.show_history
@@ -196,7 +214,6 @@ def display_history():
 # ========================
 
 initialize_session()
-load_dotenv()  
 
 st.set_page_config(page_title="Cloud Pricing Agent", page_icon="🤖")
 
