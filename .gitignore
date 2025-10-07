@@ -14,7 +14,7 @@ evaluation/.env
 
 # logs and history
 mcp_server_activity.log
-streamlit/data/
+streamlit/data/results_*.json
 results_history.txt
 
 streamlit/mcp_server_activity.log
