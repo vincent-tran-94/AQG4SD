@@ -97,6 +97,7 @@ def toggle_history():
 import re
 from graphql import parse, print_ast
 import textwrap
+import json
 
 def format_graphql(query: str) -> str:
     try:
@@ -158,7 +159,7 @@ def display_history():
             
             try:
                 # Évaluer la chaîne pour obtenir une liste de dictionnaires
-                parsed_calls = ast.literal_eval(raw_calls)
+                parsed_calls = json.loads(raw_calls)
             except (SyntaxError, ValueError) as e:
                 st.warning(f"Error parsing tool calls for entry {i+1}: {e}. Displaying raw content.")
                 parsed_calls = raw_calls
