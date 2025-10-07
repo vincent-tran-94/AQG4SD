@@ -102,9 +102,15 @@ def read_and_get_global_cheapest(folder_path: str = "data", ascending: bool = Tr
 async def batch_execute_graphql_async(graphql_query) -> None:
     request_id = str(uuid.uuid4())  # ID unique pour cette requête
     output_file = Path(f"results_{request_id}.json")
+
+    # Création du dossier 'data' s'il n'existe pas
+    data_folder = Path("data")
+    data_folder.mkdir(parents=True, exist_ok=True)
+
     logger.info(f"[{request_id}] Executing GraphQL request, output -> {output_file.name}")
     logger.info(f"Calling batch_execute_graphql with the GraphQL request : {graphql_query}")
     logger.debug("Executing the Infracost request...")
+
     response = await execute_graphql_in_infracost_async(graphql_query)
     if "error" in response:
         logger.error(f"Error executing GraphQL query: {response['error']}")
@@ -116,10 +122,12 @@ async def batch_execute_graphql_async(graphql_query) -> None:
         "azure": [],
         "unknown": []
     }
+
     for produit in response.get("data", {}).get("products", []):
         cloud = produit.get("vendorName", "unknown").lower()
         region = produit.get("region", "")
         attributes = {attr["key"]: attr["value"] for attr in produit.get("attributes", [])}
+
         if cloud == "aws":
             memory = attributes.get("memory", "")
             vcpus = attributes.get("vcpu", "")
@@ -132,6 +140,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
             memory = attributes.get("memory", "") or attributes.get("memoryInGB", "")
             vcpus = attributes.get("vcpu", "") or attributes.get("vCpusAvailable", "")
             instancetype = attributes.get("instanceType", "") or attributes.get("skuName", "")
+
         for price in produit.get("prices", []):
             try:
                 prix_val = float(price.get("USD", "0"))
@@ -139,6 +148,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                     continue
             except ValueError:
                 continue
+
             po = price.get("purchaseOption", "")
             termlength = price.get("termLength", "")
             item = {
@@ -150,13 +160,14 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                 "description": price.get("description", ""),
                 "nameInstance": instancetype,
                 "purchaseOption": po,
-                "termLength":termlength,
+                "termLength": termlength,
                 "cloud": cloud
             }
             products_by_cloud.get(cloud, products_by_cloud["unknown"]).append(item)
 
-    #Write and concat each results in JSON file
-    with open(f"data/{output_file}", "a", encoding="utf-8") as f:
+    # Écriture des résultats dans le dossier 'data'
+    output_path = data_folder / output_file
+    with open(output_path, "a", encoding="utf-8") as f:
         for cloud, produits in products_by_cloud.items():
             if not produits:
                 logger.info(f"No products found for {cloud.upper()}")
@@ -166,6 +177,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
             for p in produits_tries:
                 logger.info(p)
                 f.write(json.dumps(p) + "\n")
+
     total_saved = sum(len(p) for p in products_by_cloud.values())
     logger.info(f"Total products extracted across all clouds: {total_saved}")
     
