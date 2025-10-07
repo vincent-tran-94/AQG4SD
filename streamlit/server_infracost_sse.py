@@ -1,5 +1,4 @@
 #Server
-from dotenv import load_dotenv
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -15,6 +14,7 @@ import sys
 from log_color import ColorFormatter
 import argparse
 import logging
+import os
 
 from typing import List, Dict
 from itertools import product
@@ -22,11 +22,12 @@ from itertools import product
 import aiohttp
 import asyncio
 
+import uuid
+import glob
+
 logger = logging.getLogger()
 
 INFRACOST_API_KEY = None
-NAME_OUTPUT_FILE = "results_output_request_infracost.json"
-OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Start the Infracost SSE server with log level.")
@@ -77,23 +78,31 @@ async def execute_graphql_in_infracost_async(graphql_query: str):
                 return {"error": f"Bad response {status}", "content": text}
             return await resp.json()
 
-def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = True):
+def read_and_get_global_cheapest(folder_path: str = "data", ascending: bool = True):
     all_products = []
-    with open(file_path, "r", encoding="utf-8") as f:
-        for line in f:
-            try:
-                produit = json.loads(line.strip())
-                all_products.append(produit)
-            except json.JSONDecodeError:
-                continue
+    # 🔹 Récupère tous les fichiers results_*.json
+    json_files = glob.glob(f"{folder_path}/results_*.json")
+    logger.info(f"Scanning {len(json_files)} JSON result files in '{folder_path}'...")
 
-    produits_tries = sorted(all_products, key=lambda x: x["price"], reverse=not ascending)
+    for file_path in json_files:
+        with open(file_path, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    produit = json.loads(line.strip())
+                    all_products.append(produit)
+                except json.JSONDecodeError:
+                    logger.warning(f"Skipping malformed line in {file_path}")
+                    continue
+        
+    produits_tries = sorted(all_products, key=lambda x: x.get("price", float("inf")), reverse=not ascending)
     ordre = "Ascending" if ascending else "Descending"
-    logger.info(f"Best prices {ordre} : {str(produits_tries[:10])}")
-
+    logger.info(f"Best prices ({ordre}) — top 20: {str(produits_tries[:20])}")
     return produits_tries
 
 async def batch_execute_graphql_async(graphql_query) -> None:
+    request_id = str(uuid.uuid4())  # ID unique pour cette requête
+    output_file = Path(f"results_{request_id}.json")
+    logger.info(f"[{request_id}] Executing GraphQL request, output -> {output_file.name}")
     logger.info(f"Calling batch_execute_graphql with the GraphQL request : {graphql_query}")
     logger.debug("Executing the Infracost request...")
     response = await execute_graphql_in_infracost_async(graphql_query)
@@ -147,7 +156,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
             products_by_cloud.get(cloud, products_by_cloud["unknown"]).append(item)
 
     #Write and concat each results in JSON file
-    with open(OUTPUT_FILE, "a", encoding="utf-8") as f:
+    with open(f"data/{output_file}", "a", encoding="utf-8") as f:
         for cloud, produits in products_by_cloud.items():
             if not produits:
                 logger.info(f"No products found for {cloud.upper()}")
@@ -161,9 +170,20 @@ async def batch_execute_graphql_async(graphql_query) -> None:
     logger.info(f"Total products extracted across all clouds: {total_saved}")
     
 
-def reset_result_file(file_path=NAME_OUTPUT_FILE):
-    Path(file_path).write_text("")
-    logger.info("Results file reset.")
+def reset_result_file(folder_path: str = "data"):
+    """
+    Supprime tous les fichiers JSON présents dans le dossier spécifié (par défaut ./data).
+    Ne supprime pas le dossier lui-même.
+    """
+    json_files = glob.glob(f"{folder_path}/*.json")
+
+    if not json_files:
+        logger.info(f"Aucun fichier JSON trouvé dans '{folder_path}'.")
+        return  # On sort directement de la fonction
+
+    list(map(lambda f: os.remove(f), json_files))
+
+    logger.info(f"Tous les fichiers JSON ont été supprimés dans '{folder_path}'.")
 
 
 @server.tool()

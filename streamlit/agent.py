@@ -161,7 +161,7 @@ async def ask_cloud_service_question(natural_prompt: str, provider: str, schema_
 
                 conversation_history = []
                 
-                reset_result_file() 
+                reset_result_file("data") 
 
                 try:
                     agent_input = {
