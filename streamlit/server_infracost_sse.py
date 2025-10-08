@@ -186,9 +186,9 @@ async def batch_execute_graphql_async(graphql_query, folder_path) -> None:
 def reset_result_file(folder_path: str = "data"):
     if os.path.isdir(folder_path): 
         shutil.rmtree(folder_path)
-        logger.info(f"'{folder_path}' has been removed.")
+        logger.info(f"Data folder '{folder_path}' has been removed.")
     else:
-        logger.info(f"No '{folder_path}' to remove.")
+        logger.info(f"No data folder '{folder_path}' to remove.")
 
 @server.tool()
 async def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[str, List[str]], ascending: bool = True):
