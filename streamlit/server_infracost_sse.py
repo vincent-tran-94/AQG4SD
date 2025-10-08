@@ -78,14 +78,14 @@ async def execute_graphql_in_infracost_async(graphql_query: str):
                 return {"error": f"Bad response {status}", "content": text}
             return await resp.json()
 
-def read_and_get_global_cheapest(folder_path: str = "data", ascending: bool = True):
+def read_and_get_global_cheapest(folder_path: str, ascending: bool = True):
     all_products = []
     # 🔹 Récupère tous les fichiers results_*.json
-    json_files = glob.glob(f"{folder_path}/results_*.json")
+    json_files = glob.glob("results_*.json", root_dir=folder_path)
     logger.info(f"Scanning {len(json_files)} JSON result files in '{folder_path}'...")
 
     for file_path in json_files:
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(folder_path / file_path, "r", encoding="utf-8") as f:
             for line in f:
                 try:
                     produit = json.loads(line.strip())
@@ -99,12 +99,12 @@ def read_and_get_global_cheapest(folder_path: str = "data", ascending: bool = Tr
     logger.info(f"Best prices ({ordre}) — top 20: {str(produits_tries[:20])}")
     return produits_tries
 
-async def batch_execute_graphql_async(graphql_query) -> None:
+async def batch_execute_graphql_async(graphql_query, folder_path) -> None:
     request_id = str(uuid.uuid4())  # ID unique pour cette requête
     output_file = Path(f"results_{request_id}.json")
 
     # Création du dossier 'data' s'il n'existe pas
-    data_folder = Path("data")
+    data_folder = Path(folder_path)
     data_folder.mkdir(parents=True, exist_ok=True)
 
     logger.info(f"[{request_id}] Executing GraphQL request, output -> {output_file.name}")
@@ -182,6 +182,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
     logger.info(f"Total products extracted across all clouds: {total_saved}")
     
 
+# Now, no more json file should be created in the data folder, so this function must be fixed!
 def reset_result_file(folder_path: str = "data"):
     """
     Supprime tous les fichiers JSON présents dans le dossier spécifié (par défaut ./data).
@@ -221,7 +222,6 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
 
     for template in graphql_templates:
         for values in combinations:
-        
 
             query_instance = template
             param_dict = dict(zip(keys, values))
@@ -237,21 +237,24 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
     return results
 
 sem = asyncio.Semaphore(10)  # max 10 requêtes simultanées
-async def limited_batch_execute(query):
+async def limited_batch_execute(query, folder_path: str):
     async with sem:
-        return await batch_execute_graphql_async(query)
+        return await batch_execute_graphql_async(query, folder_path)
 
 @server.tool()
 async def process_user_query_async(all_graphql_queries: list[str], ascending: bool = True):
-    
     logger.info("Starting user query processing with process_user_query")
-    tasks = [limited_batch_execute(q) for q in all_graphql_queries]
+
+    query_folder = str(uuid.uuid4()) # unique folder inside data for this tool call
+    folder_path = Path("data") / Path(query_folder)
+
+    tasks = [limited_batch_execute(q, folder_path) for q in all_graphql_queries]
     await asyncio.gather(*tasks)  #Runs all queries in parallel
 
     logger.debug(f"Complete list of GraphQL sub-queries : {all_graphql_queries}")
     logger.debug(f"Sort order selected : {'Ascending' if ascending else 'Descending '}")
 
-    final_results = read_and_get_global_cheapest(ascending=ascending) 
+    final_results = read_and_get_global_cheapest(folder_path=folder_path, ascending=ascending) 
 
     return final_results 
 
