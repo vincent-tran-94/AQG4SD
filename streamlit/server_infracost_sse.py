@@ -52,7 +52,6 @@ async def set_api_key(request: Request):
     global INFRACOST_API_KEY
     data = await request.json()
     INFRACOST_API_KEY = data.get("api_key")
-    logger.debug(f"API key set successfully: {INFRACOST_API_KEY}")
     return JSONResponse({"message": "API key set successfully"})
 
 
