@@ -97,6 +97,7 @@ def toggle_history():
 import re
 from graphql import parse, print_ast
 import textwrap
+import json
 
 def format_graphql(query: str) -> str:
     try:
@@ -158,7 +159,7 @@ def display_history():
             
             try:
                 # Évaluer la chaîne pour obtenir une liste de dictionnaires
-                parsed_calls = ast.literal_eval(raw_calls)
+                parsed_calls = json.loads(raw_calls)
             except (SyntaxError, ValueError) as e:
                 st.warning(f"Error parsing tool calls for entry {i+1}: {e}. Displaying raw content.")
                 parsed_calls = raw_calls
@@ -311,7 +312,7 @@ exemple_questions = [
     "Show me AWS reserved instances in Tokyo with 2 vCPUs and 8 GiB of RAM.",
     "Show Azure consumption or spot instances in Singapore with 2-4 vCPUs and 8-16 GiB RAM.",
     "List AWS reserved instances in Europe (Frankfurt) with 2-8 vCPUs and 8-16 GiB of RAM.",
-    "Compare the cheapest on-demand virtual machine offerings between AWS and Azure in Western Europe, with 8GB RAM and 4 vCPU"
+    "Compare the cheapest on-demand virtual machine offerings between AWS and Azure in Western Europe, with 8GB RAM and 4 vCPU",
     "Find AWS spot and Azure Consumption instances in London with 2-8 vCPUs and 8-16 GiB RAM.",
     "Display AWS on-demand or reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM.",
     "Display Azure reserved instances in Tokyo with 2-4 vCPUs and 8-16 GiB of RAM with a termLength of 3 years."
