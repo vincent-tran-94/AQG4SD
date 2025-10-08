@@ -15,6 +15,7 @@ from log_color import ColorFormatter
 import argparse
 import logging
 import os
+import shutil
 
 from typing import List, Dict
 from itertools import product
@@ -55,7 +56,6 @@ async def set_api_key(request: Request):
     INFRACOST_API_KEY = data.get("api_key")
     logger.debug(f"API key set successfully: {INFRACOST_API_KEY}")
     return JSONResponse({"message": "API key set successfully"})
-
 
 async def execute_graphql_in_infracost_async(graphql_query: str):
     global INFRACOST_API_KEY
@@ -184,20 +184,11 @@ async def batch_execute_graphql_async(graphql_query, folder_path) -> None:
 
 # Now, no more json file should be created in the data folder, so this function must be fixed!
 def reset_result_file(folder_path: str = "data"):
-    """
-    Supprime tous les fichiers JSON présents dans le dossier spécifié (par défaut ./data).
-    Ne supprime pas le dossier lui-même.
-    """
-    json_files = glob.glob(f"{folder_path}/*.json")
-
-    if not json_files:
-        logger.info(f"Aucun fichier JSON trouvé dans '{folder_path}'.")
-        return  # On sort directement de la fonction
-
-    list(map(lambda f: os.remove(f), json_files))
-
-    logger.info(f"Tous les fichiers JSON ont été supprimés dans '{folder_path}'.")
-
+    if os.path.isdir(folder_path): 
+        shutil.rmtree(folder_path)
+        logger.info(f"'{folder_path}' has been removed.")
+    else:
+        logger.info(f"No '{folder_path}' to remove.")
 
 @server.tool()
 async def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[str, List[str]], ascending: bool = True):
@@ -293,6 +284,7 @@ if __name__ == "__main__":
         logging.getLogger(name).setLevel(log_level)
 
     logger.info(f"Log level set to {'DEBUG' if log_level == logging.DEBUG else 'INFO'}")
+    reset_result_file()
     mcp_server = server._mcp_server
     starlette_app = create_starlette_app(mcp_server, debug=True)
     logger.info("SSE server starting on http://localhost:8001")
