@@ -52,19 +52,27 @@ async def set_api_key(request: Request):
     global INFRACOST_API_KEY
     data = await request.json()
     INFRACOST_API_KEY = data.get("api_key")
+    logger.debug(f"API key set successfully: {INFRACOST_API_KEY[:3]}...{INFRACOST_API_KEY[-3:]}")
     return JSONResponse({"message": "API key set successfully"})
 
 
 async def execute_graphql_in_infracost_async(graphql_query: str):
     global INFRACOST_API_KEY
-    headers={"X-Api-Key":INFRACOST_API_KEY,
-             "Content-Type": "application/json"}
+    headers = {
+        "X-Api-Key": INFRACOST_API_KEY,
+        "Content-Type": "application/json"
+    }
+    
+    redacted_headers = {
+        "X-Api-Key": f"{INFRACOST_API_KEY[:3]}...{INFRACOST_API_KEY[-3:]}",
+        "Content-Type": "application/json"
+    }
     
     url = "https://pricing.api.infracost.io/graphql"
     
-    logger.info("Sending async GraphQL request to Infracost API...")
-    logger.debug(f"GraphQL request content : {graphql_query}")
-    logger.debug(f"Headers used : {headers}")
+    logger.info("Sending an asynchronous GraphQL request to the Infracost API...")
+    logger.debug(f"GraphQL request content: {graphql_query}")
+    logger.debug(f"Headers used (redacted): {redacted_headers}")
 
     async with aiohttp.ClientSession() as session:
         async with session.post(url, json={"query": graphql_query}, headers=headers) as resp:
@@ -72,7 +80,7 @@ async def execute_graphql_in_infracost_async(graphql_query: str):
             content_type = resp.headers.get("Content-Type", "")
             text = await resp.text()
             if status != 200 or "application/json" not in content_type:
-                logger.warning(f"API error {status}: {text[:200]}")  # tronquer si HTML long
+                logger.warning(f"API error {status}: {text[:200]}")  # truncate if the HTML is too long
                 return {"error": f"Bad response {status}", "content": text}
             return await resp.json()
 
