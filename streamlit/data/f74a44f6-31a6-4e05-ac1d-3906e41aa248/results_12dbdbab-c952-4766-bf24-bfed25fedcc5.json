@@ -1,0 +1,3 @@
+{"price": 0.136, "unit": "1 Hour", "region": "westeurope", "memory": "8", "vcpu": "4", "description": null, "nameInstance": "B4pls v2", "purchaseOption": "Consumption", "termLength": null, "cloud": "azure"}
+{"price": 0.148, "unit": "1 Hour", "region": "westeurope", "memory": "8", "vcpu": "4", "description": null, "nameInstance": "D4pls v6", "purchaseOption": "Consumption", "termLength": null, "cloud": "azure"}
+{"price": 0.153, "unit": "1 Hour", "region": "westeurope", "memory": "8", "vcpu": "4", "description": null, "nameInstance": "B4als v2", "purchaseOption": "Consumption", "termLength": null, "cloud": "azure"}
