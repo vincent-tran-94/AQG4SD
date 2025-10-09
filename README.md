@@ -2,11 +2,11 @@
 Automated GraphQL Query Generation from Natural Language User Requirements for Cloud Service Discovery and Selection. 
 
 ## Installation and prerequisites 
-- Python in version 3.12.3
-- An API key for OpenAI, Gemini, or NVIDIA NIM 
-- An API key for Infracost 
-- An API key for Langsmith (Optional)
-- This project hasn't been tested on Windows (you may consider installing WSL2), it officially only supports Linux
+- **Python** in version 3.12.3
+- An API key for **OpenAI**, **Gemini**, or **NVIDIA NIM** 
+- An API key for **Infracost** 
+- An API key for **LangSmith** (Optional)
+- This project hasn't been tested on **Windows** (you may consider installing **WSL2**), it officially only supports **Linux**
 
 ### Configuring the environnement
 Clone the repo from Github:
@@ -14,7 +14,7 @@ Clone the repo from Github:
 git clone https://github.com/yannramusat/AQG4SD.git
 ```
 ```bash
-cd poc-structurit
+cd AQG4SD
 ```
 Create and activate the virtual environnement (recommended):
 ```bash
@@ -36,8 +36,8 @@ touch .env
 ```
 Before filling in `.env`, you need to create an account on OpenAI and Infracost to get your keys:
 ```bash
-OPENAI_API_KEY='YOUR KEY OPENAI'
-INFRACOST_API_KEY='YOUR KEY INFRACOST'
+OPENAI_API_KEY='YOUR OPENAI API KEY'
+INFRACOST_API_KEY='YOUR INFRACOST API KEY'
 ```
 
 ### Launching the MCP Server 
