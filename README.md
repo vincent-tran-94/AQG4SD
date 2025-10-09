@@ -2,8 +2,8 @@
 Automated GraphQL Query Generation from Natural Language User Requirements for Cloud Service Discovery and Selection. 
 
 ## Installation and prerequisites 
-- Version Python 3.12.3
-- An API key for OpenAI, Gemini, or NVIDIA NIM, 
+- Python in version 3.12.3
+- An API key for OpenAI, Gemini, or NVIDIA NIM 
 - An API key for Infracost 
 - An API key for Langsmith (Optional)
 - This project hasn't been tested on Windows (you may consider installing WSL2), it officially only supports Linux
