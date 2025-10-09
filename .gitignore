@@ -16,7 +16,9 @@ evaluation/.env
 mcp_server_activity.log
 results_output_request_infracost.json
 results_history.txt
+data/
 
 streamlit/mcp_server_activity.log
 streamlit/results_output_request_infracost.json
 streamlit/results_history.txt
+streamlit/data/

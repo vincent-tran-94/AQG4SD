@@ -7,9 +7,9 @@ from templates_infracost import prompt_template_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain.prompts import PromptTemplate
 from langchain_openai import ChatOpenAI
+from langchain_openai import ChatOpenAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langsmith import Client
-from server_infracost_sse import reset_result_file
 from langchain_core.tracers.context import tracing_v2_enabled
 import json
 import streamlit as st
@@ -160,8 +160,6 @@ async def ask_cloud_service_question(natural_prompt: str, provider: str, schema_
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
                 conversation_history = []
-                
-                reset_result_file() 
 
                 try:
                     agent_input = {
