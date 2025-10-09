@@ -44,6 +44,7 @@ def show_sidebar():
         #Automatically loading API keys from environement variables, if set
         default_openai = os.environ.get("OPENAI_API_KEY", "")
         default_gemini = os.environ.get("GEMINI_API_KEY", "")
+        default_nvidia = os.environ.get("NVIDIA_API_KEY", "")
         default_infracost = os.environ.get("INFRACOST_API_KEY", "")
         default_langsmith = os.environ.get("LANGSMITH_API_KEY", "")
         default_project_langsmith = os.environ.get("LANGSMITH_PROJECT", "")
@@ -56,6 +57,7 @@ def show_sidebar():
         if admin_password == secrets.get('VALIDATION', "default"):
             default_openai = secrets.get('OPENAI_API_KEY', "")
             default_gemini = secrets.get('GEMINI_API_KEY', "")
+            default_nvidia = secrets.get('NVIDIA_API_KEY', "")
             default_infracost = secrets.get('INFRACOST_API_KEY', "")
             default_langsmith = secrets.get('LANGSMITH_API_KEY', "")
             default_project_langsmith = secrets.get('LANGSMITH_PROJECT', "")
@@ -63,9 +65,10 @@ def show_sidebar():
             st.info("Secrets successfully loaded.")
 
         st.subheader("API Keys")
-        st.markdown("Please provide an OpenAI or a Gemini API Key along with an Infracost API Key.")
+        st.markdown("Please provide an OpenAI, Gemini or NVIDIA API Key along with an Infracost API Key.")
         openai_key = st.text_input("OpenAI API Key", value=default_openai, type="password", key="openai_key")
         gemini_key = st.text_input("Gemini API Key", value=default_gemini, type="password", key="gemini_key")
+        nvidia_key = st.text_input("NVIDIA API Key", value=default_nvidia, type="password", key="nvidia_key")
         infracost_key = st.text_input("Infracost API Key", value=default_infracost, type="password")
 
         st.subheader("LangSmith Configuration")
@@ -74,6 +77,7 @@ def show_sidebar():
 
         st.session_state["OPENAI_API_KEY"] = openai_key
         st.session_state["GEMINI_API_KEY"] = gemini_key
+        st.session_state["NVIDIA_API_KEY"] = nvidia_key
         st.session_state["INFRACOST_API_KEY"] = infracost_key
         st.session_state["LANGSMITH_API_KEY"] = langsmith_key
         st.session_state["LANGSMITH_PROJECT"] = langsmith_name_project
@@ -287,7 +291,7 @@ This will adjust the pricing of cloud instances depending on your needs for flex
 
 st.header("🤖 Query Cloud Pricing API")
 
-provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)","GPT-4o-mini (Schema Instropection)","Gemini 2.5 Flash (SDL)"])
+provider = st.selectbox("Choose a model to use:", options=["GPT-4o (SDL)", "GPT-4o-mini (Schema Instropection)", "Gemini 2.5 Flash (SDL)", "Deepseek-r1 model on NVIDIA NIM (SDL)"])
 if provider == "GPT-4o (SDL)":
     provider_choice = "GPT-4o"
     schema_choice = display_schema
@@ -296,6 +300,9 @@ elif provider == "GPT-4o-mini (Schema Instropection)":
     schema_choice = get_schema()
 elif provider == "Gemini 2.5 Flash (SDL)":
     provider_choice = "gemini"
+    schema_choice = display_schema
+elif provider == "Deepseek-r1 model on NVIDIA NIM (SDL)":
+    provider_choice = "nvidia"
     schema_choice = display_schema
 
 
@@ -333,8 +340,8 @@ user_input = st.text_input(
 
 if st.button("Send") and user_input:
     try:
-        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GEMINI_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
-            if (st.session_state["OPENAI_API_KEY"] and (provider_choice == "GPT-4o") or (provider_choice == "GPT-4o-mini")) or (st.session_state["GEMINI_API_KEY"] and provider_choice == "gemini"):
+        if (st.session_state["OPENAI_API_KEY"] or st.session_state["GEMINI_API_KEY"] or st.session_state["NVIDIA_API_KEY"]) and (st.session_state["INFRACOST_API_KEY"]):
+            if (st.session_state["OPENAI_API_KEY"] and (provider_choice == "GPT-4o") or (provider_choice == "GPT-4o-mini")) or (st.session_state["GEMINI_API_KEY"] and provider_choice == "gemini") or (st.session_state["nvidia_key"] and provider_choice == "nvidia"):
                 response = requests.post("http://localhost:8001/set_api_key", json={"api_key": st.session_state["INFRACOST_API_KEY"]}) #Send INFRACOST API KEY to SERVER SSE
                 with st.spinner("Processing..."):
                     response = asyncio.run(
@@ -349,10 +356,10 @@ if st.button("Send") and user_input:
                 if st.session_state.last_response:
                     st.write(st.session_state.last_response)
             else: 
-                st.write("Missing API Key: Please provide an API key for either OpenAI or Gemini with your chosen AI model.")
+                st.write("Missing API Key: Please provide an API key for either OpenAI, Gemini or NVIDIA NIM depending on your chosen AI model.")
         else:
-            st.write(f"Missing API key: Please provide at least one API key is required either OpenAI or Gemini as well as your Infracost API key.")
+            st.write(f"Missing API key: Please provide at least one API key is required either OpenAI, Gemini or NVIDIA NIM, as well as your Infracost API key.")
     except KeyError:
-        st.write("An error occurred: Please include an API key for either OpenAI or Gemini, along with your Infracost API key.")
+        st.write("An error occurred: Please include an API key for either OpenAI, Gemini or NVIDIA NIM, along with your Infracost API key.")
 
 show_sidebar()
