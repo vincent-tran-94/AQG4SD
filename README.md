@@ -70,12 +70,12 @@ Launch your server
 python server_infracost_sse.py --info  
 python server_infracost_sse.py --debug 
 ```
-After starting your server, you need to run pytest to execute the first experiment in Langsmith.
+After starting your server, you might want to run pytest to execute the first experiment in Langsmith.
 ```bash
 pytest test_agent_tool_call_langsmith.py -s
 ```
 
-This requires you to manually provide in .env the name of the model to use for testing: 
+This additionally requires you to manually provide in .env the name of the model to use for testing: 
 ```bash
 NAME_MODEL_LLM=gpt-4o
 ```
@@ -83,10 +83,10 @@ NAME_MODEL_LLM=gpt-4o
 ### Interface Streamlit
 
 <img src="Interface_part_1_Streamlit.png"/>
-<p style="text-align:center;"> Première aperçu interface Streamlit + Configuration des clés API</p>
+<p style="text-align:center;"> Preview of AQG4SD's interface and configuration of API keys</p>
 
 <img src="Interface_part_2_Streamlit.png"/>
-<p style="text-align:center;"> Réponses du message envoyé par le LLM + Historique de réponse </p>
+<p style="text-align:center;"> AQG4SD agent's responses with the history panel </p>
 
 
 

@@ -1,5 +1,4 @@
 #Server
-from dotenv import load_dotenv
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -15,6 +14,8 @@ import sys
 from log_color import ColorFormatter
 import argparse
 import logging
+import os
+import shutil
 
 from typing import List, Dict
 from itertools import product
@@ -22,11 +23,12 @@ from itertools import product
 import aiohttp
 import asyncio
 
+import uuid
+import glob
+
 logger = logging.getLogger()
 
 INFRACOST_API_KEY = None
-NAME_OUTPUT_FILE = "results_output_request_infracost.json"
-OUTPUT_FILE = Path(NAME_OUTPUT_FILE)
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Start the Infracost SSE server with log level.")
@@ -52,20 +54,26 @@ async def set_api_key(request: Request):
     global INFRACOST_API_KEY
     data = await request.json()
     INFRACOST_API_KEY = data.get("api_key")
-    logger.debug(f"API key set successfully: {INFRACOST_API_KEY}")
+    logger.debug(f"API key set successfully: {INFRACOST_API_KEY[:3]}...{INFRACOST_API_KEY[-3:]}")
     return JSONResponse({"message": "API key set successfully"})
-
 
 async def execute_graphql_in_infracost_async(graphql_query: str):
     global INFRACOST_API_KEY
-    headers={"X-Api-Key":INFRACOST_API_KEY,
-             "Content-Type": "application/json"}
+    headers = {
+        "X-Api-Key": INFRACOST_API_KEY,
+        "Content-Type": "application/json"
+    }
+    
+    redacted_headers = {
+        "X-Api-Key": f"{INFRACOST_API_KEY[:3]}...{INFRACOST_API_KEY[-3:]}",
+        "Content-Type": "application/json"
+    }
     
     url = "https://pricing.api.infracost.io/graphql"
     
-    logger.info("Sending async GraphQL request to Infracost API...")
-    logger.debug(f"GraphQL request content : {graphql_query}")
-    logger.debug(f"Headers used : {headers}")
+    logger.info("Sending an asynchronous GraphQL request to the Infracost API...")
+    logger.debug(f"GraphQL request content: {graphql_query}")
+    logger.debug(f"Headers used (redacted): {redacted_headers}")
 
     async with aiohttp.ClientSession() as session:
         async with session.post(url, json={"query": graphql_query}, headers=headers) as resp:
@@ -73,29 +81,43 @@ async def execute_graphql_in_infracost_async(graphql_query: str):
             content_type = resp.headers.get("Content-Type", "")
             text = await resp.text()
             if status != 200 or "application/json" not in content_type:
-                logger.warning(f"API error {status}: {text[:200]}")  # tronquer si HTML long
+                logger.warning(f"API error {status}: {text[:200]}")  # truncate if the HTML is too long
                 return {"error": f"Bad response {status}", "content": text}
             return await resp.json()
 
-def read_and_get_global_cheapest(file_path=NAME_OUTPUT_FILE, ascending: bool = True):
+def read_and_get_global_cheapest(folder_path: str, ascending: bool = True):
     all_products = []
-    with open(file_path, "r", encoding="utf-8") as f:
-        for line in f:
-            try:
-                produit = json.loads(line.strip())
-                all_products.append(produit)
-            except json.JSONDecodeError:
-                continue
+    # 🔹 Récupère tous les fichiers results_*.json
+    json_files = glob.glob("results_*.json", root_dir=folder_path)
+    logger.info(f"Scanning {len(json_files)} JSON result files in '{folder_path}'...")
 
-    produits_tries = sorted(all_products, key=lambda x: x["price"], reverse=not ascending)
+    for file_path in json_files:
+        with open(folder_path / file_path, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    produit = json.loads(line.strip())
+                    all_products.append(produit)
+                except json.JSONDecodeError:
+                    logger.warning(f"Skipping malformed line in {file_path}")
+                    continue
+        
+    produits_tries = sorted(all_products, key=lambda x: x.get("price", float("inf")), reverse=not ascending)
     ordre = "Ascending" if ascending else "Descending"
-    logger.info(f"Best prices {ordre} : {str(produits_tries[:10])}")
-
+    logger.info(f"Best prices ({ordre}) — top 20: {str(produits_tries[:20])}")
     return produits_tries
 
-async def batch_execute_graphql_async(graphql_query) -> None:
+async def batch_execute_graphql_async(graphql_query, folder_path) -> None:
+    request_id = str(uuid.uuid4())  # ID unique pour cette requête
+    output_file = Path(f"results_{request_id}.json")
+
+    # Création du dossier 'data' s'il n'existe pas
+    data_folder = Path(folder_path)
+    data_folder.mkdir(parents=True, exist_ok=True)
+
+    logger.info(f"[{request_id}] Executing GraphQL request, output -> {output_file.name}")
     logger.info(f"Calling batch_execute_graphql with the GraphQL request : {graphql_query}")
     logger.debug("Executing the Infracost request...")
+
     response = await execute_graphql_in_infracost_async(graphql_query)
     if "error" in response:
         logger.error(f"Error executing GraphQL query: {response['error']}")
@@ -107,10 +129,12 @@ async def batch_execute_graphql_async(graphql_query) -> None:
         "azure": [],
         "unknown": []
     }
+
     for produit in response.get("data", {}).get("products", []):
         cloud = produit.get("vendorName", "unknown").lower()
         region = produit.get("region", "")
         attributes = {attr["key"]: attr["value"] for attr in produit.get("attributes", [])}
+
         if cloud == "aws":
             memory = attributes.get("memory", "")
             vcpus = attributes.get("vcpu", "")
@@ -123,6 +147,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
             memory = attributes.get("memory", "") or attributes.get("memoryInGB", "")
             vcpus = attributes.get("vcpu", "") or attributes.get("vCpusAvailable", "")
             instancetype = attributes.get("instanceType", "") or attributes.get("skuName", "")
+
         for price in produit.get("prices", []):
             try:
                 prix_val = float(price.get("USD", "0"))
@@ -130,6 +155,7 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                     continue
             except ValueError:
                 continue
+
             po = price.get("purchaseOption", "")
             termlength = price.get("termLength", "")
             item = {
@@ -141,13 +167,14 @@ async def batch_execute_graphql_async(graphql_query) -> None:
                 "description": price.get("description", ""),
                 "nameInstance": instancetype,
                 "purchaseOption": po,
-                "termLength":termlength,
+                "termLength": termlength,
                 "cloud": cloud
             }
             products_by_cloud.get(cloud, products_by_cloud["unknown"]).append(item)
 
-    #Write and concat each results in JSON file
-    with open(OUTPUT_FILE, "a", encoding="utf-8") as f:
+    # Écriture des résultats dans le dossier 'data'
+    output_path = data_folder / output_file
+    with open(output_path, "a", encoding="utf-8") as f:
         for cloud, produits in products_by_cloud.items():
             if not produits:
                 logger.info(f"No products found for {cloud.upper()}")
@@ -157,14 +184,18 @@ async def batch_execute_graphql_async(graphql_query) -> None:
             for p in produits_tries:
                 logger.info(p)
                 f.write(json.dumps(p) + "\n")
+
     total_saved = sum(len(p) for p in products_by_cloud.values())
     logger.info(f"Total products extracted across all clouds: {total_saved}")
     
 
-def reset_result_file(file_path=NAME_OUTPUT_FILE):
-    Path(file_path).write_text("")
-    logger.info("Results file reset.")
-
+# Now, no more json file should be created in the data folder, so this function must be fixed!
+def reset_result_file(folder_path: str = "data"):
+    if os.path.isdir(folder_path): 
+        shutil.rmtree(folder_path)
+        logger.info(f"Data folder '{folder_path}' has been removed.")
+    else:
+        logger.info(f"No data folder '{folder_path}' to remove.")
 
 @server.tool()
 async def generate_cartesian_queries(graphql_templates: List[str], param_values: Dict[str, List[str]], ascending: bool = True):
@@ -189,7 +220,6 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
 
     for template in graphql_templates:
         for values in combinations:
-        
 
             query_instance = template
             param_dict = dict(zip(keys, values))
@@ -205,21 +235,24 @@ async def generate_cartesian_queries(graphql_templates: List[str], param_values:
     return results
 
 sem = asyncio.Semaphore(10)  # max 10 requêtes simultanées
-async def limited_batch_execute(query):
+async def limited_batch_execute(query, folder_path: str):
     async with sem:
-        return await batch_execute_graphql_async(query)
+        return await batch_execute_graphql_async(query, folder_path)
 
 @server.tool()
 async def process_user_query_async(all_graphql_queries: list[str], ascending: bool = True):
-    
     logger.info("Starting user query processing with process_user_query")
-    tasks = [limited_batch_execute(q) for q in all_graphql_queries]
+
+    query_folder = str(uuid.uuid4()) # unique folder inside data for this tool call
+    folder_path = Path("data") / Path(query_folder)
+
+    tasks = [limited_batch_execute(q, folder_path) for q in all_graphql_queries]
     await asyncio.gather(*tasks)  #Runs all queries in parallel
 
     logger.debug(f"Complete list of GraphQL sub-queries : {all_graphql_queries}")
     logger.debug(f"Sort order selected : {'Ascending' if ascending else 'Descending '}")
 
-    final_results = read_and_get_global_cheapest(ascending=ascending) 
+    final_results = read_and_get_global_cheapest(folder_path=folder_path, ascending=ascending) 
 
     return final_results 
 
@@ -258,6 +291,7 @@ if __name__ == "__main__":
         logging.getLogger(name).setLevel(log_level)
 
     logger.info(f"Log level set to {'DEBUG' if log_level == logging.DEBUG else 'INFO'}")
+    reset_result_file()
     mcp_server = server._mcp_server
     starlette_app = create_starlette_app(mcp_server, debug=True)
     logger.info("SSE server starting on http://localhost:8001")
