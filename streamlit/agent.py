@@ -13,7 +13,6 @@ from langsmith import Client
 from langchain_core.tracers.context import tracing_v2_enabled
 import json
 import streamlit as st
-from typing import List, Dict
 from log_color import ColorFormatter 
 import logging
 import sys
@@ -94,8 +93,6 @@ def write_all_tool_calls(user_message: str, tool_name: str, all_calls: list, fin
             f.write(header)
         f.write(line)
 
-# Removed the two old `write_results_text_...` functions.
-
 async def ask_cloud_service_question(natural_prompt: str, provider: str, schema_choice: str):
     server_url = "http://localhost:8001/sse"
 
@@ -138,35 +135,40 @@ async def ask_cloud_service_question(natural_prompt: str, provider: str, schema_
                 )
 
                 if provider == "GPT-4o":
-                    logger.info("Executing GPT 4o Agent") 
+                    logger.info("Executing GPT-4o Model") 
                     llm = ChatOpenAI(
                         model="gpt-4o",
                         openai_api_key = st.session_state.get("openai_key", "")
                     )
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
                 elif provider == "GPT-4o-mini":
-                    logger.info("Executing GPT-4o-mini Agent") 
+                    logger.info("Executing GPT-4o-mini Model") 
                     llm = ChatOpenAI(
                         model="gpt-4o-mini",
                         openai_api_key = st.session_state.get("openai_key", "")
                     )
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
                 elif provider == "gemini":
-                    logger.info("Executing GEMINI 2.5 FLASH Agent") 
+                    logger.info("Executing GEMINI 2.5 FLASH Model") 
                     llm = ChatGoogleGenerativeAI(
                         model="gemini-2.5-flash", 
                         google_api_key = st.session_state.get("gemini_key", "")
                     )
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
-
-                #NVIDIA MODELS - OPEN SOURCE
                 elif provider == "nvidia":
-                    logger.info("Executing NVIDIA MODEL")
+                    logger.info("Executing deepseek-r1 Model on NVIDIA NIM")
                     llm = ChatOpenAI(
                         openai_api_key=st.session_state.get("nvidia_key", ""),
                         base_url="https://integrate.api.nvidia.com/v1",
                         model="deepseek-ai/deepseek-r1-0528",
                         temperature=0
+                    )
+                    agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
+                else:
+                    logger.info("Unknown provider. Fall back on GPT-4o Model")
+                    llm = ChatOpenAI(
+                        model="gpt-4o",
+                        openai_api_key = st.session_state.get("openai_key", "")
                     )
                     agent = create_react_agent(llm, tools=tools, prompt=prompt_agent)
 
