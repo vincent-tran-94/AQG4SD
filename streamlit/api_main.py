@@ -9,6 +9,8 @@ from templates_infracost import prompt_only_generate_graphql
 from schema_infracost import display_schema
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
+from typing import List, Dict
+from itertools import product
 import os
 
 load_dotenv()
@@ -25,20 +27,45 @@ app = FastAPI(
 
 class NalaInput(BaseModel):
     prompt: str
-    provider: str = "GPT-4o-mini"  # GPT-4o, Gemini...
-    schema_choice: str = display_schema
+    provider: str
+    schema_choice: str 
 
 class GraphQLInput(BaseModel):
     graphql_query: str
 
-# ---------- ENDPOINT 1 : Nala2GraphQL ----------
+def generate_cartesian_queries_graphql(graphql_templates: List[str], param_values: Dict[str, List[str]]):
+    keys = list(param_values.keys())
+    combinations = list(product(*param_values.values()))
 
+    logger.info(f"{len(combinations)} combinations generated from the parameters.")
+
+    combination_count = 0
+    all_queries = []
+
+    for template in graphql_templates:
+        for values in combinations:
+
+            query_instance = template
+            param_dict = dict(zip(keys, values))
+
+            for key, val in param_dict.items():
+                query_instance = query_instance.replace(f"${key}", f"{val}")
+
+            all_queries.append(query_instance)
+            combination_count += 1
+
+    return all_queries
+
+# ---------- ENDPOINT 1 : Nala2GraphQL ----------
 @app.post("/nala2graphql")
 async def nala_to_graphql(request: NalaInput):
     """
-    Transforme une requête en langage naturel en une requête GraphQL uniquement.
+    Transforme une requête en langage naturel en une ou plusieurs requêtes GraphQL.
+    Génère toutes les combinaisons vCPU/mémoire si des plages sont fournies.
     """
-    # Préparer le prompt pour ne retourner que GraphQL
+    list_aws_purchase_option = ["on_demand", "reserved","spot"]
+    list_azure_purchase_option =  ["Consumption","Reservation","Spot"]
+    # Préparer le prompt
     prompt_agent = PromptTemplate(
         template=prompt_only_generate_graphql,
         input_variables=[
@@ -52,6 +79,7 @@ async def nala_to_graphql(request: NalaInput):
         ],
         template_format="jinja2"
     ).format(
+        user_prompt=request.prompt,
         database_schema=request.schema_choice,
         azure_memory_list=all_distinct_memory_instances,
         azure_vcpu_list=distinct_vcpu_instances,
@@ -59,27 +87,20 @@ async def nala_to_graphql(request: NalaInput):
         aws_memory_list=aws_all_distinct_memory_instances,
         aws_vcpu_list=aws_distinct_vcpu_instances,
         aws_region_list=aws_main_regions_code_instance,
+        list_aws_purchase_option=list_aws_purchase_option,
+        list_azure_purchase_option=list_azure_purchase_option
     )
     
     logger.info(f"Prompt Agent: {prompt_agent}")
 
-    # Choix du modèle
+    # Appel du modèle
     llm = ChatOpenAI(model=request.provider, openai_api_key=os.environ.get("OPENAI_API_KEY"))
-    
-    response = await llm.ainvoke(prompt_agent)
-    logger.info(f"Response: {response}")
+    response = await llm.ainvoke(prompt_agent)    
+    logger.info(f"Response from LLM: {response.content}")
+    # response.content est le texte brut du LLM
+    llm_text = response.content.strip()
 
-    # On récupère uniquement la requête GraphQL générée
-    graphql_text = response.content.strip()
-    graphql_queries = [q.strip() for q in graphql_text.split('---') if q.strip()]
-
-    logger.info(f"Responses Graphql: {graphql_queries}")
-    
-    if not graphql_text:
-        return {"graphql_text": "Le modèle n'a pas généré de GraphQL."}
-
-    return {"graphql_query": graphql_text}
-
+    return {"graphql_queries": llm_text}
 
 # ---------- ENDPOINT 2 : MCP Executor ----------
 
