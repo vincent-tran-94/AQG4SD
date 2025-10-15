@@ -9,12 +9,12 @@ from templates_infracost import prompt_only_generate_graphql
 from schema_infracost import display_schema
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
-from typing import List, Dict
-from itertools import product
+from typing import List
 import os
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 import requests
+import json
 
 load_dotenv()
 
@@ -113,6 +113,20 @@ async def run_mcp_computation(graphql_input: GraphQLInput):
             logger.info("Réponse du serveur MCP reçue")
             return get_final_response
 
+@app.post("/run_all_process")
+async def run_all_process(request: NalaInput):
+    logger.info(f"Processing run all process")
+    all_graphql = await nala_to_graphql(request)
+    raw_graphql_queries = all_graphql['graphql_queries']
+    graphql_list = json.loads(raw_graphql_queries)
+    payload = {"graphql_queries": graphql_list}
+    
+    logger.info(f"all_graphql: {all_graphql}")
+
+    finals_results = await run_mcp_computation(payload)
+    logger.info(f"finals_results: {finals_results}")
+    
+    return {"list_graphql:": all_graphql, "final_results:": finals_results}
 
 
 # ---------- ENDPOINT 3 : GraphQL2Nala ----------
