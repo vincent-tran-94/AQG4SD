@@ -656,13 +656,10 @@ query {
 
 ### Always respect this Output format : 
 
-{
-  [
+[
     "<graphql 1>",
     "<graphql 2>",
     ...,
     "<graphql n+1>"
-  ]
-}
-
+]
 """

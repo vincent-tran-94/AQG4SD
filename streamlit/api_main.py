@@ -12,6 +12,9 @@ from langchain_openai import ChatOpenAI
 from typing import List, Dict
 from itertools import product
 import os
+from mcp import ClientSession
+from mcp.client.sse import sse_client
+import requests
 
 load_dotenv()
 
@@ -31,30 +34,8 @@ class NalaInput(BaseModel):
     schema_choice: str 
 
 class GraphQLInput(BaseModel):
-    graphql_query: str
+    graphql_queries: List[str]
 
-def generate_cartesian_queries_graphql(graphql_templates: List[str], param_values: Dict[str, List[str]]):
-    keys = list(param_values.keys())
-    combinations = list(product(*param_values.values()))
-
-    logger.info(f"{len(combinations)} combinations generated from the parameters.")
-
-    combination_count = 0
-    all_queries = []
-
-    for template in graphql_templates:
-        for values in combinations:
-
-            query_instance = template
-            param_dict = dict(zip(keys, values))
-
-            for key, val in param_dict.items():
-                query_instance = query_instance.replace(f"${key}", f"{val}")
-
-            all_queries.append(query_instance)
-            combination_count += 1
-
-    return all_queries
 
 # ---------- ENDPOINT 1 : Nala2GraphQL ----------
 @app.post("/nala2graphql")
@@ -96,31 +77,42 @@ async def nala_to_graphql(request: NalaInput):
     # Appel du modèle
     llm = ChatOpenAI(model=request.provider, openai_api_key=os.environ.get("OPENAI_API_KEY"))
     response = await llm.ainvoke(prompt_agent)    
-    logger.info(f"Response from LLM: {response.content}")
+    #logger.info(f"Response from LLM: {response.content}")
     # response.content est le texte brut du LLM
     llm_text = response.content.strip()
+    llm_text  = llm_text.replace("```json", "").replace("```", "").strip()
+    logger.info(f"Response Graphql: {llm_text}")
 
     return {"graphql_queries": llm_text}
 
 # ---------- ENDPOINT 2 : MCP Executor ----------
+MCP_SERVER_URL = "http://localhost:8001/sse"
 
-@app.post("/mcp")
+@app.post("/run_mcp_computation")
 async def run_mcp_computation(graphql_input: GraphQLInput):
     """
-    Exécute le serveur MCP sur une requête GraphQL.
+    Appelle l'outil 'process_user_query_async' du serveur MCP via SSE.
     """
-    from server_infracost_sse import execute_graphql_in_infracost_async
+    # Envoi de la clé API au serveur (HTTP POST classique)
+    api_key = os.environ.get("INFRACOST_API_KEY")
+    requests.post("http://localhost:8001/set_api_key", json={"api_key": api_key})
 
-    try:
-        results = await execute_graphql_in_infracost_async(graphql_input.graphql_query)
-        if isinstance(results, dict):
-            for k in results.keys():
-                if k is None:
-                    raise ValueError("Found None key in results")
-        return {"results": results}
-    except Exception as e:
-        logger.error(e)
-        raise HTTPException(status_code=500, detail=str(e))
+    # Connexion SSE
+    async with sse_client(url=MCP_SERVER_URL) as streams:
+        async with ClientSession(*streams) as session:
+            await session.initialize()
+            logger.info("Connecté au serveur MCP (SSE)")
+
+            # 3Appel du tool process_user_query_async
+            graphql_queries = graphql_input.graphql_queries  # suppose que c’est une liste
+            params = {"all_graphql_queries": graphql_queries, "ascending": True}
+
+            logger.info(f"Appel de l'outil process_user_query_async avec {len(graphql_queries)} requêtes...")
+            get_final_response = await session.call_tool("process_user_query_async", params)
+
+            logger.info("Réponse du serveur MCP reçue")
+            return get_final_response
+
 
 
 # ---------- ENDPOINT 3 : GraphQL2Nala ----------
