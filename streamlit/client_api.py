@@ -1,10 +1,9 @@
 import requests
 from schema_infracost import display_schema
-import json
 
 data = {
     "prompt": "Show me Azure instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London.", 
-    "provider": "gpt-4o-mini", #Depends performance from precision model
+    "provider": "gpt-4o", #Depends performance from precision model
     "schema_choice": display_schema
 }
 
@@ -26,7 +25,7 @@ data = {
 # print("Status:",response.status_code)
 # print("Réponse finale obtenue après MCP",response.json())
 
-
+#Final response all process 
 r = requests.post("http://localhost:8082/run_all_process", json=data) 
 r_json = r.json()
 print("Réponses finaux",r_json)

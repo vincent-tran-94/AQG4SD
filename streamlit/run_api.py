@@ -117,13 +117,14 @@ async def run_mcp_computation(graphql_input: GraphQLInput):
 async def run_all_process(request: NalaInput):
     logger.info(f"Processing run all process")
     all_graphql = await nala_to_graphql(request)
+    
+    logger.info(f"all_graphql: {all_graphql}")
     raw_graphql_queries = all_graphql['graphql_queries']
     graphql_list = json.loads(raw_graphql_queries)
     payload = {"graphql_queries": graphql_list}
-    
-    logger.info(f"all_graphql: {all_graphql}")
+    graphql_input = GraphQLInput(**payload)  
 
-    finals_results = await run_mcp_computation(payload)
+    finals_results = await run_mcp_computation(graphql_input)
     logger.info(f"finals_results: {finals_results}")
     
     return {"list_graphql:": all_graphql, "final_results:": finals_results}
