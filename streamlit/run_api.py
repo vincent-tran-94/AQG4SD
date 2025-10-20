@@ -103,7 +103,16 @@ async def nala_to_graphql(request: NalaInput):
     logger.info(f"Prompt Agent: {prompt_agent}")
 
     # Appel du modèle
-    llm = ChatOpenAI(model=request.provider, openai_api_key=os.environ.get("OPENAI_API_KEY"))
+    if request.provider in ["gpt-4o","gpt-4o-mini"]:
+        llm = ChatOpenAI(model=request.provider, openai_api_key=os.environ.get("OPENAI_API_KEY"))
+
+    elif request.provider in ["meta/llama-3.1-70b-instruct"]: 
+        llm = ChatOpenAI(openai_api_key=os.environ.get("NVIDIA_API_KEY"),
+                        base_url="https://integrate.api.nvidia.com/v1",
+                        model=request.provider,
+                        temperature=0
+                        )
+        
     response = await llm.ainvoke(prompt_agent)    
     #logger.info(f"Response from LLM: {response.content}")
     # response.content est le texte brut du LLM
@@ -155,8 +164,6 @@ async def final_response_purchase(payload: ResultsOutput):
     Interprête les résultats de tarifications les moins chers 
     en définissant un autre agent pour observer ce qui peut correspond les résultats en sortie
     """
-    llm = ChatOpenAI(model=payload.provider,openai_api_key=os.environ.get("OPENAI_API_KEY"))
-
     prompt_agent = PromptTemplate(
     template=prompt_parsing_results,
     input_variables=[
@@ -169,7 +176,18 @@ async def final_response_purchase(payload: ResultsOutput):
         all_purchases=payload.results_pricing,
     )
 
+    if payload.provider in ["gpt-4o","gpt-4o-mini"]:
+        llm = ChatOpenAI(model=payload.provider, openai_api_key=os.environ.get("OPENAI_API_KEY"))
+    
+    elif payload.provider in ["meta/llama-3.1-70b-instruct"]: 
+        llm = ChatOpenAI(openai_api_key=os.environ.get("NVIDIA_API_KEY"),
+                        base_url="https://integrate.api.nvidia.com/v1",
+                        model=payload.provider,
+                        temperature=0
+                        )
+
     response = await llm.ainvoke(prompt_agent)
+    logger.info(f"Response finale: {response.content}")
     return {"final_response": response.content}
 
 # ---------- ENDPOINT 4 : run all process  ----------

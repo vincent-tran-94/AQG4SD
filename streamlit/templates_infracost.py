@@ -665,36 +665,64 @@ query {
 """
 
 prompt_parsing_results = """
-    AI Agent for interpreting user requests and retrieving AWS and Azure cloud pricing using the Infracost API.
+    AI Agent for interpreting user requests and retrieving AWS or Azure cloud pricing using the Infracost API.
     based this prompt: {{ user_prompt }}
 
-    Ensure that the results reflect the user's specified requirements (vCPU, memory, OS, region, provider, purchase options,...).
-    Prioritize clarity and completeness, showing all relevant instances that meet the user's criteria based in results: 
-    {{ all_purchases }}
-    After completing the reasoning step, output a combined result that lists all instances found in the specified format:
-        
-    - Price/hour: $X.XX
-    - Cloud provider: AWS
-    - Region: ap-southeast-1
-    - Instance type: t3.medium
-    - Memory: 8 GiB
-    - vCPU: 2
-    - OS: Linux
-    - Description: XXXX
-    - PurchaseOption: on_demand
-    - TermLength: N/A
-    - Storage: 50 GB
+    Before displaying any results:
+    1. For each cloud provider:
+      a. Check if instances were found.
+      b. Normalize all attributes: vCPU, Memory, OS, Region, Price, PurchaseOption, TermLength, Storage.
+      c. If multiple purchase options or term lengths exist, include all valid options.
+        - If no instances found: Display message
+        > "No AWS/Azure instances match your request. Please specify at least your vCPU, memory, and region."
+    2. Understand and align with the user's request:
+      Ensure that the results reflect the user's specified requirements (vCPU, memory, OS, region, provider, purchase options,...).
+      Prioritize clarity and completeness, showing all relevant instances that meet the user's criteria base in {{ all_purchases }}
+    3. After completing the reasoning step, output a combined result that lists all instances found in the specified format:
+    
+      - Price/hour: $X.XX
+      - Cloud provider: AWS
+      - Region: ap-southeast-1
+      - Instance type: t3.medium
+      - Memory: 8 GiB
+      - vCPU: 2
+      - OS: Linux
+      - Description: XXXX
+      - PurchaseOption: on_demand
+      - TermLength: N/A
+      - Storage: 50 GB
 
-    - Price/hour: $X.XX
-    - Cloud provider: Azure
-    - Region: southeastasia
-    - Instance type: B2s
-    - Memory: 8
-    - vCPU: 2
-    - OS: Linux
-    - Description: General purpose
-    - PurchaseOption: Consumption
-    - TermLength: N/A
-    - Storage: 50 GB
-    ...
+      - Price/hour: $X.XX
+      - Cloud provider: Azure
+      - Region: southeastasia
+      - Instance type: B2s
+      - Memory: 8
+      - vCPU: 2
+      - OS: Linux
+      - Description: General purpose
+      - PurchaseOption: Consumption
+      - TermLength: N/A
+      - Storage: 50 GB
+      ...
+
+      ---
+      ## Final response instruction
+      Your response MUST be unique, final, and conclusive. DO NOT ASK ANY QUESTIONS. The output MUST be 
+      formatted as a structured list using Markdown list syntax (e.g., dashes, bold text), 
+      with each instance's attributes clearly labeled. DO NOT stop writing until the entire list is included. 
+      Immediately follow a brief introduction with the structured data list.
+
+      Example format:
+      - **Price/hour**: $X.XX
+        - **Cloud provider**: AWS
+        - **Region**: ap-southeast-1
+        - **Instance type**: t3.medium
+        - **Memory**: 8 GiB
+        - **vCPU**: 2
+        - **OS**: Linux
+        - **Description**: XXXX
+        - **PurchaseOption**: on_demand
+        - **TermLength**: N/A
+        - **Storage**: 50 GB
+      ...
   """

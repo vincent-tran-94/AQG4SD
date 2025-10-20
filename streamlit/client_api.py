@@ -2,8 +2,15 @@ import requests
 from schema_infracost import display_schema
 import json 
 
-prompt = "Show me Azure and AWS instances between 2 and 4 CPUs and between 2 and 4 GiB RAM in London."
-provider =  "gpt-4o-mini"
+prompt = "Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM."
+
+""""
+Les modèles provider qu'on teste pour le moment sont:  
+- gpt-4o-mini
+- gpt-4o
+- meta/llama-3.1-70b-instruct
+"""
+provider =  "gpt-4o-mini" 
 
 data = {
     "prompt": prompt, 
@@ -11,7 +18,7 @@ data = {
     "schema_choice": display_schema
 }
 
-# ######  CONNEXION ENDPOINT NALA2GRAPHQL ######
+# # ######  CONNEXION ENDPOINT NALA2GRAPHQL ######
 
 # r = requests.post("http://localhost:8082/nala2graphql", json=data) #Endpoint qui permet de traduire en langage naturel vers du GraphQL
 # print("Status:",r.status_code)
@@ -52,7 +59,3 @@ data = {
 r = requests.post("http://localhost:8082/run_all_process", json=data) 
 r_json = r.json()
 print(f"Réponses finaux pour le modèle {data["provider"]}:",r_json)
-
-
-
-
