@@ -1,15 +1,14 @@
 # api_main.py
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from pydantic import BaseModel
 import logging
 from agent import aws_all_distinct_memory_instances, aws_distinct_vcpu_instances, aws_main_regions_code_instance, all_distinct_memory_instances, distinct_vcpu_instances, main_regions_code_instance
 from langchain.prompts import PromptTemplate
-from templates_infracost import prompt_only_generate_graphql
-from schema_infracost import display_schema
+from templates_infracost import prompt_only_generate_graphql, prompt_parsing_results
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
-from typing import List
+from typing import List, Optional
 import os
 from mcp import ClientSession
 from mcp.client.sse import sse_client
@@ -27,14 +26,43 @@ app = FastAPI(
 )
 
 # ---------- MODELS ----------
-
+#Classe qui permet de définir les entrées du besoin utilisateur selon le choix du modèle LLM
 class NalaInput(BaseModel):
     prompt: str
     provider: str
     schema_choice: str 
 
+#Classe qui prépare l'injection des requêtes graphQL
 class GraphQLInput(BaseModel):
     graphql_queries: List[str]
+
+#Classe qui permet de récupérer tout les résultats finaux dans le MCP
+class PricingResult(BaseModel):
+    price: float
+    unit: str
+    region: str
+    memory: str
+    vcpu: str
+    description: Optional[str]
+    nameInstance: Optional[str]
+    purchaseOption: Optional[str]
+    termLength: Optional[str]
+    cloud: str
+
+#Classe qui permet d'obtenir les réponses en sortie
+class ResultsOutput(BaseModel):
+    prompt: str
+    provider : str
+    results_pricing: List[PricingResult]
+
+    @classmethod
+    def from_input(cls, nalainput: NalaInput, results_pricing: List[PricingResult]):
+        """Construit ResultsOutput à partir de NalaInput"""
+        return cls(
+            prompt=nalainput.prompt,
+            provider=nalainput.provider,
+            results_pricing=results_pricing
+        )
 
 
 # ---------- ENDPOINT 1 : Nala2GraphQL ----------
@@ -109,10 +137,42 @@ async def run_mcp_computation(graphql_input: GraphQLInput):
 
             logger.info(f"Appel de l'outil process_user_query_async avec {len(graphql_queries)} requêtes...")
             get_final_response = await session.call_tool("process_user_query_async", params)
+            get_final_response_content = get_final_response.content
+            list_final_response = []
+            for element in get_final_response_content:
+                parsed = json.loads(element.text)
+                list_final_response.append(parsed)
 
+            logger.info(f"List_final_response {list_final_response}")
             logger.info("Réponse du serveur MCP reçue")
-            return get_final_response
+            return list_final_response
 
+
+# ---------- ENDPOINT 3 : purchase_to_user  ----------
+@app.post("/purchase_to_user")
+async def purchase_to_user(payload: ResultsOutput):
+    """
+    Interprête les résultats de tarifications les moins chers 
+    en définissant un autre agent pour observer ce qui peut correspond les résultats en sortie
+    """
+    llm = ChatOpenAI(model=payload.provider,openai_api_key=os.environ.get("OPENAI_API_KEY"))
+
+    prompt_agent = PromptTemplate(
+    template=prompt_parsing_results,
+    input_variables=[
+        "user_prompt",
+        "all_purchases"
+    ],
+    template_format="jinja2"
+    ).format(
+        user_prompt=payload.prompt,
+        all_purchases=payload.results_pricing,
+    )
+
+    response = await llm.ainvoke(prompt_agent)
+    return {"final_response": response.content}
+
+# ---------- ENDPOINT 4 : run all process  ----------
 @app.post("/run_all_process")
 async def run_all_process(request: NalaInput):
     logger.info(f"Processing run all process")
@@ -124,37 +184,13 @@ async def run_all_process(request: NalaInput):
     payload = {"graphql_queries": graphql_list}
     graphql_input = GraphQLInput(**payload)  
 
-    finals_results = await run_mcp_computation(graphql_input)
-    logger.info(f"finals_results: {finals_results}")
-    
-    return {"list_graphql:": all_graphql, "final_results:": finals_results}
-
-
-# ---------- ENDPOINT 3 : GraphQL2Nala ----------
-
-@app.post("/graphql2nala")
-async def graphql_to_nala(request: GraphQLInput):
-    """
-    Traduit une requête GraphQL vers une explication en langage naturel.
-    """
-    # Simple conversion via LLM (tu peux utiliser GPT-4o ou Gemini)
-    from langchain_openai import ChatOpenAI
-    from langchain.prompts import PromptTemplate
-
-    try:
-        llm = ChatOpenAI(model="gpt-4o-mini")
-        template = PromptTemplate.from_template("""
-        Traduis la requête GraphQL suivante en une phrase naturelle en français, claire et concise :
-        ```graphql
-        {query}
-        ```
-        """)
-        prompt = template.format(query=request.graphql_query)
-        response = await llm.ainvoke(prompt)
-        return {"nala_description": response.content}
-    except Exception as e:
-        logger.error(e)
-        raise HTTPException(status_code=500, detail=str(e))
+    get_results_pricing = await run_mcp_computation(graphql_input)
+    logger.info(f"get_results_pricing: {get_results_pricing}")
+    payload_2 = ResultsOutput.from_input(request, get_results_pricing)
+    get_final_reponse = await purchase_to_user(payload_2)
+    logger.info(f"get_final_reponse: {get_final_reponse}")
+    logger.info(f"Sucessful all responses")
+    return {"list_graphql": all_graphql, "results_pricing": get_results_pricing,"final_response": get_final_reponse }
 
 
 # ---------- RUN SERVER ----------

@@ -663,3 +663,38 @@ query {
     "<graphql n+1>"
 ]
 """
+
+prompt_parsing_results = """
+    AI Agent for interpreting user requests and retrieving AWS and Azure cloud pricing using the Infracost API.
+    based this prompt: {{ user_prompt }}
+
+    Ensure that the results reflect the user's specified requirements (vCPU, memory, OS, region, provider, purchase options,...).
+    Prioritize clarity and completeness, showing all relevant instances that meet the user's criteria based in results: 
+    {{ all_purchases }}
+    After completing the reasoning step, output a combined result that lists all instances found in the specified format:
+        
+    - Price/hour: $X.XX
+    - Cloud provider: AWS
+    - Region: ap-southeast-1
+    - Instance type: t3.medium
+    - Memory: 8 GiB
+    - vCPU: 2
+    - OS: Linux
+    - Description: XXXX
+    - PurchaseOption: on_demand
+    - TermLength: N/A
+    - Storage: 50 GB
+
+    - Price/hour: $X.XX
+    - Cloud provider: Azure
+    - Region: southeastasia
+    - Instance type: B2s
+    - Memory: 8
+    - vCPU: 2
+    - OS: Linux
+    - Description: General purpose
+    - PurchaseOption: Consumption
+    - TermLength: N/A
+    - Storage: 50 GB
+    ...
+  """
