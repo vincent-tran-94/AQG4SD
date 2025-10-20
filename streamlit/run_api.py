@@ -148,9 +148,9 @@ async def run_mcp_computation(graphql_input: GraphQLInput):
             return list_final_response
 
 
-# ---------- ENDPOINT 3 : purchase_to_user  ----------
-@app.post("/purchase_to_user")
-async def purchase_to_user(payload: ResultsOutput):
+# ---------- ENDPOINT 3 : final response purchase ----------
+@app.post("/final_response_purchase")
+async def final_response_purchase(payload: ResultsOutput):
     """
     Interprête les résultats de tarifications les moins chers 
     en définissant un autre agent pour observer ce qui peut correspond les résultats en sortie
@@ -187,7 +187,7 @@ async def run_all_process(request: NalaInput):
     get_results_pricing = await run_mcp_computation(graphql_input)
     logger.info(f"get_results_pricing: {get_results_pricing}")
     payload_2 = ResultsOutput.from_input(request, get_results_pricing)
-    get_final_reponse = await purchase_to_user(payload_2)
+    get_final_reponse = await final_response_purchase(payload_2)
     logger.info(f"get_final_reponse: {get_final_reponse}")
     logger.info(f"Sucessful all responses")
     return {"list_graphql": all_graphql, "results_pricing": get_results_pricing,"final_response": get_final_reponse }

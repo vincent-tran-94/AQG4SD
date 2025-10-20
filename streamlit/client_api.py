@@ -42,7 +42,7 @@ data = {
 #     "results_pricing": response_json
 # }
 
-# r = requests.post("http://localhost:8082/purchase_to_user", json=data_2) 
+# r = requests.post("http://localhost:8082/final_response_purchase", json=data_2) 
 # print("Status:",r.status_code)
 # print("Reponse pricing:",r.json())
 
