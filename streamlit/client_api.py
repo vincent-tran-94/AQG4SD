@@ -2,15 +2,15 @@ import requests
 from schema_infracost import display_schema
 import json 
 
-prompt = "Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM."
+prompt = "Get AWS instances in Tokyo with Linux that have 1 vCPU and memory have 3.75 GiB RAM"
 
 """"
 Les modèles provider qu'on teste pour le moment sont:  
 - gpt-4o-mini
 - gpt-4o
-- meta/llama-3.1-70b-instruct
+- meta/llama-3.1-70b-instruct  --> Meilleur modèle opensource en terme de précision de résultats, latence
 """
-provider =  "gpt-4o-mini" 
+provider =  "meta/llama-3.1-70b-instruct" 
 
 data = {
     "prompt": prompt, 
@@ -41,7 +41,7 @@ data = {
 # print("Réponse finale obtenue après MCP",response_json)
 
 
-# ######  CONNEXION ENDPOINT RUN PURCHASE TO USER ######
+# ######  CONNEXION ENDPOINT RUN FINAL RESPONSE PRUCHASE ######
 
 # data_2 = {
 #     "prompt": prompt, 
